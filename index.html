@@ -140,13 +140,15 @@
       box-sizing: border-box;
       background-color: #1e293b;
     }
-    .chrome-pill-btn {
+.chrome-pill-btn {
       border-radius: 9999px;
       font-weight: 600;
       transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-      display: inline-flex;
       align-items: center;
       gap: 0.4rem;
+    }
+    .chrome-pill-btn:not(.hidden) {
+      display: inline-flex;
     }
     .chrome-pill-btn:active {
       transform: scale(0.97);
@@ -429,13 +431,18 @@
       color: #f8fafc !important;
       border-color: #334155 !important;
     }
-    /* Exclude #headerCaseSearch so it stays transparent inside the search pill without a rectangular patch */
-    html.dark input:not(#headerCaseSearch), html.dark select, html.dark textarea {
+/* Keep pill-bar inputs transparent in Dark Mode */
+    html.dark input:not(#headerCaseSearch):not(#pedsChatSearchInput):not(#geminiHelpInput),
+    html.dark select,
+    html.dark textarea:not(#pedsChatInput) {
       background-color: #0f172a !important;
       border-color: #475569 !important;
       color: #f8fafc !important;
     }
-    #headerCaseSearch {
+    #headerCaseSearch,
+    #pedsChatSearchInput,
+    #pedsChatInput,
+    #geminiHelpInput {
       background-color: transparent !important;
       border: none !important;
       box-shadow: none !important;
@@ -546,9 +553,118 @@
       width: 0;
       height: 0;
     }
-    #mobileBottomRail button {
+#mobileBottomRail button {
       scroll-snap-align: center;
       touch-action: manipulation;
+    }
+
+    /* Gmail-Style Right Gemini Site Guide & Mandatory Field Highlight */
+    #geminiHelpSidebar {
+      position: fixed;
+      top: 56px;
+      right: 0;
+      bottom: 0;
+      width: 340px;
+      max-width: 100vw;
+      z-index: 60;
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -10px 0 30px rgba(2, 6, 23, 0.35);
+    }
+    #geminiHelpSidebar.help-open {
+      transform: translateX(0);
+    }
+.field-missing-error {
+      border-color: #e11d48 !important;
+      box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.35) !important;
+    }
+
+    /* Full-Screen Gemini-Style Multi-Chat Mode */
+    body.peds-chat-mode #orbitWorkspaceWrapper,
+    body.peds-chat-mode #pedsAutoSaveStrip,
+    body.peds-chat-mode #rightRailSliderTrack,
+    body.peds-chat-mode #rightSectionRail,
+    body.peds-chat-mode #mobileBottomRail,
+    body.peds-chat-mode #geminiFloatBtn {
+      display: none !important;
+    }
+    body:not(.peds-chat-mode) #pedsChatWorkspace {
+      display: none !important;
+    }
+    .peds-chat-shell {
+      height: calc(100vh - 96px);
+      min-height: 520px;
+    }
+    .chat-msg-user {
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      color: #ffffff;
+      border-radius: 1.25rem 1.25rem 0.25rem 1.25rem;
+    }
+    .chat-msg-ai {
+      background-color: #ffffff;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
+    }
+    html.dark .chat-msg-ai {
+      background-color: #1e293b;
+      color: #f1f5f9;
+      border-color: #334155;
+    }
+    .chat-chip-btn {
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .chat-chip-btn:hover {
+      transform: translateY(-1px);
+      border-color: #3b82f6;
+    }
+    #pedsChatSidebar {
+      width: 268px;
+      transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+    @media (min-width: 1024px) {
+      #pedsChatWorkspace.chat-sidebar-collapsed #pedsChatSidebar {
+        width: 0;
+        min-width: 0;
+        opacity: 0;
+        overflow: hidden;
+        border-right-width: 0;
+        pointer-events: none;
+      }
+    }
+    @media (max-width: 1023px) {
+      #pedsChatSidebar {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 30;
+        transform: translateX(-100%);
+        box-shadow: 12px 0 32px rgba(2, 6, 23, 0.45);
+      }
+      #pedsChatWorkspace.chat-sidebar-mobile-open #pedsChatSidebar {
+        transform: translateX(0);
+      }
+      #pedsChatWorkspace.chat-sidebar-mobile-open #pedsChatSidebarOverlay {
+        display: block;
+      }
+    }
+    .chat-sidebar-item.chat-item-active {
+      background-color: rgba(37, 99, 235, 0.12);
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+    html.dark .chat-sidebar-item.chat-item-active {
+      background-color: rgba(37, 99, 235, 0.24);
+      border-color: rgba(96, 165, 250, 0.5);
+    }
+    #pedsChatSidebarList::-webkit-scrollbar,
+    #pedsChatMessages::-webkit-scrollbar {
+      width: 5px;
+    }
+    #pedsChatSidebarList::-webkit-scrollbar-thumb,
+    #pedsChatMessages::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
     }
   </style>
 </head>
@@ -572,7 +688,7 @@
         </div>
       </div>
 
-      <!-- 3.2 Center: Chrome Omnibox-Style Patient Case History Search Bar -->
+<!-- 3.2 Center: Universal Website Find & Patient Case Search Bar -->
       <div class="relative flex-1 max-w-md">
         <div class="flex items-center bg-slate-800/90 hover:bg-slate-800 focus-within:bg-slate-800 focus-within:ring-2 focus-within:ring-blue-500 rounded-full px-3.5 py-1.5 border border-slate-700 transition-all">
           <svg class="w-4 h-4 text-slate-400 mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -583,7 +699,8 @@
             type="text"
             oninput="handleCaseSearch(this.value)"
             onfocus="handleCaseSearch(this.value)"
-            placeholder="Search patient case history by name..."
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); selectFirstMatchedCaseFromSearch(); }"
+            placeholder="Find: patient name, diet, milestones, settings, tutorial..."
             class="w-full bg-transparent text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none"
           />
           <button id="clearSearchBtn" onclick="clearCaseSearch()" class="hidden text-slate-400 hover:text-white text-xs ml-1">&times;</button>
@@ -593,10 +710,30 @@
         <div id="searchResultsDropdown" class="hidden absolute left-0 right-0 mt-2 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50 max-h-72 overflow-y-auto"></div>
       </div>
 
-     <!-- 3.3 Extreme Right: Save Action + Sign-In Button OR Profile Avatar -->
+      <!-- 3.3 Extreme Right: Back to Owner + Save + Gmail-Style Gemini Star + Sign-In / Avatar -->
       <div class="flex items-center gap-2 shrink-0 relative">
+        <button id="headerExitUserPreviewBtn" onclick="toggleOwnerUserPreviewMode()" class="hidden chrome-pill-btn text-[11px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 shadow" title="Return to Owner Mode">
+          <span>👑</span> <span>Back to Owner</span>
+        </button>
+<button type="button" onclick="togglePedsChatMode()" class="chrome-pill-btn text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 shadow" title="Open Full-Screen Clinical AI Chat">
+          <span>💬</span> <span id="headerChatToggleLabel" class="hidden sm:inline">AI Chat</span>
+        </button>
         <button onclick="saveCurrentCaseToStorage(true)" class="chrome-pill-btn text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 border border-slate-700 hidden md:inline-flex" title="Save patient to Storage">
           <span>💾</span> <span>Save Case</span>
+        </button>
+           
+        <!-- Gmail-Style Small Gemini Star Button (Opens Right-Side Website Guide Sidebar) -->
+        <button id="headerGeminiStarBtn" type="button" onclick="toggleGeminiHelpSidebar()" class="p-2 rounded-full hover:bg-slate-800 active:bg-slate-700 transition-colors focus:outline-none shrink-0" title="Ask Gemini how to use Pediatric History Performa" aria-label="Ask Gemini Site Guide">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="url(#pedsGeminiStarGrad)">
+            <defs>
+              <linearGradient id="pedsGeminiStarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#60a5fa"/>
+                <stop offset="50%" stop-color="#a78bfa"/>
+                <stop offset="100%" stop-color="#f472b6"/>
+              </linearGradient>
+            </defs>
+            <path d="M12 2C12.5 7.5 16.5 11.5 22 12C16.5 12.5 12.5 16.5 12 22C11.5 16.5 7.5 12.5 2 12C7.5 11.5 11.5 7.5 12 2Z"/>
+          </svg>
         </button>
 
         <!-- State A (Logged Out): Chrome Pill Sign-In Button -->
@@ -614,7 +751,7 @@
           </span>
         </button>
 
-<!-- 3.4 Upper-Right Account Popup Window (No Avatar Ring Inside Popup; Centered Red Logout Button with Black Outline) -->
+        <!-- 3.4 Upper-Right Account Popup Window -->
         <div id="accountPopup" class="hidden absolute right-0 top-12 w-72 bg-slate-900 text-white rounded-3xl shadow-2xl border border-slate-700 p-4 z-50">
           <div class="flex justify-between items-center mb-2">
             <span id="popupUserEmail" class="text-[11px] text-slate-300 truncate font-medium">user@gmail.com</span>
@@ -626,7 +763,10 @@
             </div>
             <div id="popupUserName" class="font-bold text-sm">Dr. Medico</div>
             <div id="popupUserMeta" class="text-[11px] text-slate-400 mt-0.5">MBBS</div>
-            <span id="deviceLockBadge" class="mt-2 inline-flex items-center gap-1 text-[10px] bg-emerald-950/90 text-emerald-300 border border-emerald-700/60 px-2.5 py-0.5 rounded-full font-clinical-mono">
+            <span id="popupOwnerBadge" class="hidden mt-2 inline-flex items-center gap-1 text-[10px] bg-amber-500/20 text-amber-300 border border-amber-400/50 px-2.5 py-0.5 rounded-full font-clinical-mono font-bold">
+              👑 Owner Mode
+            </span>
+            <span id="deviceLockBadge" class="mt-1.5 inline-flex items-center gap-1 text-[10px] bg-emerald-950/90 text-emerald-300 border border-emerald-700/60 px-2.5 py-0.5 rounded-full font-clinical-mono">
               🛡️ 1-Device Lock Active
             </span>
             <button onclick="closeAccountPopup(); openProfileModal();" class="mt-2.5 text-xs border border-slate-600 hover:bg-slate-800 text-blue-300 px-4 py-1 rounded-full font-medium transition-colors">
@@ -635,6 +775,13 @@
           </div>
           <div class="border-t border-slate-800 my-3"></div>
           <div class="space-y-1.5 text-xs">
+            <button id="popupRoleSwitchBtn" onclick="closeAccountPopup(); toggleOwnerUserPreviewMode();" class="hidden w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-left text-amber-300 font-bold">
+              <span id="popupRoleSwitchText">👁️ Switch to User Mode</span>
+              <span class="text-[10px]">⇄</span>
+            </button>
+            <button onclick="closeAccountPopup(); openPedsTutorial(0);" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-800 text-left text-slate-200">
+              <span>🎓</span> <span>Website Tutorial</span>
+            </button>
             <button onclick="closeAccountPopup(); toggleLoginModal();" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-800 text-left text-slate-200">
               <span>🔑</span> <span>API Vault Key Status</span>
             </button>
@@ -642,7 +789,7 @@
               <span>⚙️</span> <span>Settings &amp; Privacy Lock</span>
             </button>
           </div>
-            <div class="pt-3 mt-2 border-t border-slate-800 flex justify-center">
+             <div class="pt-3 mt-2 border-t border-slate-800 flex justify-center">
             <button onclick="closeAccountPopup(); handleMedicoLogout();" class="chrome-pill-btn logout-crisp-btn justify-center px-7 py-2 rounded-full text-xs">
               <span>Log out</span>
             </button>
@@ -693,9 +840,14 @@
           <span id="sidebarCaseCount" class="text-[11px] bg-blue-600/20 text-blue-400 border border-blue-500/40 px-2.5 py-0.5 rounded-full font-bold font-clinical-mono">0</span>
         </button>
 
-        <button onclick="toggleSidebar(); toggleSettingsModal();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent hover:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800/90 text-slate-700 dark:text-slate-200 transition-all">
+ <button onclick="toggleSidebar(); toggleSettingsModal();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent hover:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800/90 text-slate-700 dark:text-slate-200 transition-all">
           <span class="w-5 h-5 inline-flex items-center justify-center text-base shrink-0">⚙️</span>
           <span>Settings</span>
+        </button>
+
+        <button onclick="toggleSidebar(); openPedsTutorial(0);" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent hover:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800/90 text-slate-700 dark:text-slate-200 transition-all">
+          <span class="w-5 h-5 inline-flex items-center justify-center text-base shrink-0">🎓</span>
+          <span>Website Tutorial</span>
         </button>
 
         <!-- About Item with Blue Hollow Circle & Blue "i" Icon (Fill = None) -->
@@ -724,8 +876,119 @@
        ========================================================================== -->
   <main class="max-w-7xl mx-auto px-2 sm:px-4 pt-3 space-y-3 pb-20 lg:pb-6">
 
+<!-- 5.0 Full-Screen Gemini-Style Clinical Multi-Chat Workspace -->
+    <section id="pedsChatWorkspace" class="peds-chat-shell max-w-6xl mx-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl flex overflow-hidden relative no-print">
+      <div id="pedsChatSidebarOverlay" onclick="togglePedsChatSidebar(false)" class="hidden lg:hidden absolute inset-0 bg-slate-950/55 z-20"></div>
+
+      <!-- Collapsible Left Chat History Sidebar -->
+      <aside id="pedsChatSidebar" class="shrink-0 bg-slate-50 dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 flex flex-col h-full">
+        <div class="p-3 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="startNewPedsChatSession()" class="flex-1 chrome-pill-btn justify-center bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2 px-3 shadow-sm">
+              <span>＋</span> <span>New chat</span>
+            </button>
+            <button type="button" onclick="togglePedsChatSidebar()" class="p-2 rounded-full text-slate-500 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800" title="Hide Chat Sidebar">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex items-center bg-white dark:bg-slate-900 rounded-full px-3 py-1.5 border border-slate-200 dark:border-slate-700">
+            <svg class="w-3.5 h-3.5 text-slate-400 mr-1.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+            </svg>
+            <input id="pedsChatSearchInput" type="text" oninput="renderPedsChatSidebar()" placeholder="Search chats..." class="w-full bg-transparent text-xs focus:outline-none text-slate-800 dark:text-slate-100 placeholder-slate-400" />
+          </div>
+        </div>
+
+        <div id="pedsChatScopeBanner" class="mx-2.5 mt-2 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 text-[11px] flex items-center justify-between gap-1.5">
+          <span id="pedsChatScopeText" class="font-bold text-blue-800 dark:text-blue-200 truncate">👶 Patient: Active Case</span>
+          <span class="text-[9px] uppercase font-clinical-mono text-blue-500 shrink-0">Scoped</span>
+        </div>
+
+        <div class="px-3 pt-2.5 pb-1 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+          <span>Patient Chats</span>
+          <span id="pedsChatCountBadge" class="font-clinical-mono">0</span>
+        </div>
+
+        <div id="pedsChatSidebarList" class="flex-1 overflow-y-auto px-2 pb-3 space-y-1"></div>
+      </aside>
+
+      <!-- Main Chat Thread Area -->
+      <div class="flex-1 flex flex-col min-w-0 h-full">
+        <div class="px-3 sm:px-5 py-3 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <button type="button" onclick="togglePedsChatSidebar()" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0" title="Toggle Chats Sidebar">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2" /><line x1="9" y1="4" x2="9" y2="20" />
+              </svg>
+            </button>
+            <div class="w-9 h-9 rounded-full gemini-chrome-fab text-white flex items-center justify-center shrink-0 shadow">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C12.5 7.5 16.5 11.5 22 12C16.5 12.5 12.5 16.5 12 22C11.5 16.5 7.5 12.5 2 12C7.5 11.5 11.5 7.5 12 2Z"/></svg>
+            </div>
+            <div class="overflow-hidden">
+              <div class="text-sm font-extrabold text-slate-900 dark:text-white truncate">Pediatric Clinical AI Chat</div>
+              <div id="pedsChatContextBadge" class="text-[11px] text-blue-600 dark:text-blue-400 font-clinical-mono truncate">Case Ready</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <select id="chatVoiceQuickSelect" onchange="saveUserPreferredVoice(this.value)" title="Audio Voice Model" style="max-width: 145px;" class="border rounded-full px-2.5 py-1 text-[11px] font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700">
+              <option value="AUTO_SMART">🎙️ Auto Voice</option>
+            </select>
+            <div class="inline-flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-full px-2.5 py-1" title="Audio Speaking Speed">
+              <span class="text-[11px]">🔊</span>
+              <input id="chatTtsSpeedSlider" type="range" min="0.25" max="2" step="0.05" value="0.75" oninput="saveUserTtsSpeed(this.value, false)" onchange="saveUserTtsSpeed(this.value, true)" style="width: 66px;" class="accent-blue-600 cursor-pointer" />
+              <span id="chatTtsSpeedValue" class="text-[10px] font-clinical-mono font-bold text-slate-700 dark:text-slate-200" style="min-width: 32px;">0.75x</span>
+            </div>
+            <button type="button" onclick="togglePedsChatMode(false)" class="chrome-pill-btn text-xs bg-blue-50 hover:bg-blue-100 dark:bg-slate-800 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-slate-700 px-3 py-1.5">
+              <span>📋</span> <span>Back to Case Sheet</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="pedsChatMessages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+          <div id="pedsChatEmptyState" class="max-w-2xl mx-auto py-6 sm:py-10 text-center space-y-5">
+            <div class="space-y-1.5">
+              <h2 id="pedsChatGreeting" class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-blue-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">
+                Bedside Case &amp; Viva Discussion Ready
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                Grounded in your active patient's demographics, complaints, milestones, 24h diet deficit, vaccines, and GPE/systemic exam.
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left text-xs">
+              <button type="button" onclick="askQuickPedsPrompt('Give the top 3 differential diagnoses for this patient with supporting and opposing clinical points from the case sheet.')" class="chat-chip-btn p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium">
+                🩺 Top 3 DDx with supporting &amp; opposing points
+              </button>
+              <button type="button" onclick="askQuickPedsPrompt('Quiz me with 5 high-yield pediatric bedside viva questions tailored to this patient, with concise examiner-ready answers.')" class="chat-chip-btn p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium">
+                🎓 5 high-yield bedside viva Q&amp;As for this case
+              </button>
+              <button type="button" onclick="askQuickPedsPrompt('Review this child\'s growth, Holliday-Segar fluid requirement, ICMR-NIN 2020 calorie/protein deficit, and nutritional counseling plan.')" class="chat-chip-btn p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium">
+                🍲 Diet deficit, fluids &amp; nutritional counseling
+              </button>
+              <button type="button" onclick="askQuickPedsPrompt('List essential first-line investigations and weight-based initial management steps for this presentation.')" class="chat-chip-btn p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium">
+                🧪 Investigations &amp; weight-based management plan
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 sm:p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+          <div class="max-w-3xl mx-auto flex items-end gap-2 bg-slate-100 dark:bg-slate-800 rounded-3xl px-3.5 py-2 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500">
+            <button type="button" onclick="startDictation('pedsChatInput')" class="p-2 rounded-full text-slate-500 hover:text-blue-600 shrink-0" title="Voice Input">🎤</button>
+            <textarea id="pedsChatInput" rows="1" oninput="this.style.height='auto'; this.style.height=Math.min(this.scrollHeight, 128)+'px';" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendPedsChatMessage(); }" placeholder="Ask a clinical doubt, viva question, or drug-dose check..." class="flex-1 bg-transparent border-0 focus:outline-none text-sm py-1.5 resize-none max-h-32 text-slate-900 dark:text-white"></textarea>
+            <button type="button" id="pedsChatSendBtn" onclick="sendPedsChatMessage()" class="chrome-pill-btn gemini-chrome-fab text-white px-4 py-2 text-xs font-bold shadow shrink-0">
+              <span>Ask</span> <span>➔</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 5.1 Compact Auto-Save & Reset Strip (Module Checkboxes Hidden for Auto-Detection) -->
-    <div class="flex items-center justify-end gap-3 px-1 no-print">
+    <div id="pedsAutoSaveStrip" class="flex items-center justify-end gap-3 px-1 no-print">
       <span id="autoSaveBadge" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">✓ Auto-saved locally</span>
       <button onclick="resetForm()" class="text-[11px] text-rose-600 dark:text-rose-400 hover:underline font-semibold">Reset Form</button>
     </div>
@@ -754,13 +1017,13 @@
           <strong>Ask the informant:</strong> "What is the child's full name, exact age (or date of birth), and birth order? Who is the primary caregiver giving this history today, and where is your current residence?"
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <div>
-            <label class="block text-xs font-semibold mb-1">Child's Name</label>
-            <input id="ptName" type="text" placeholder="e.g., Master Aarav" class="w-full border rounded p-2 text-sm" />
+<div>
+            <label class="block text-xs font-semibold mb-1">Child's Name <span class="text-rose-600 font-bold">*</span></label>
+            <input id="ptName" type="text" required oninput="clearFieldMissingError(this)" placeholder="e.g., Master Aarav" class="w-full border rounded p-2 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1">Exact Age (Y / M / D)</label>
-            <input id="ptAge" type="text" placeholder="e.g., 2 years 6 months" class="w-full border rounded p-2 text-sm" />
+            <label class="block text-xs font-semibold mb-1">Exact Age (Y / M / D) <span class="text-rose-600 font-bold">*</span></label>
+            <input id="ptAge" type="text" required oninput="clearFieldMissingError(this)" placeholder="e.g., 2 years 6 months" class="w-full border rounded p-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Age in Months (For Calculators)</label>
@@ -823,13 +1086,14 @@
 
         <!-- 6.2b Chief Complaints & Baseline State -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2">
+        <div class="sm:col-span-2">
             <div class="flex justify-between items-center mb-1">
-              <label class="block text-xs font-semibold">Chief Complaints (Format: "Fever for 5 days; Cough for 3 days")</label>
+              <label class="block text-xs font-semibold">Chief Complaints (Format: "Fever for 5 days; Cough for 3 days") <span class="text-rose-600 font-bold">*</span></label>
               <button type="button" onclick="startDictation('chiefComplaints')" class="chrome-pill-btn text-[11px] bg-blue-50 hover:bg-blue-100 text-blue-700 px-2.5 py-0.5 border border-blue-200">🎤 Dictate</button>
             </div>
-            <input id="chiefComplaints" type="text" oninput="renderSymptomTimeline(); autoDetectModulesFromChiefComplaints(this.value);" placeholder="e.g., Fever for 5 days; Cough for 3 days; Fast breathing for 1 day" class="w-full border rounded p-2 text-sm" />          </div>
-          <div>
+            <input id="chiefComplaints" type="text" required oninput="clearFieldMissingError(this); renderSymptomTimeline(); autoDetectModulesFromChiefComplaints(this.value);" placeholder="e.g., Fever for 5 days; Cough for 3 days; Fast breathing for 1 day" class="w-full border rounded p-2 text-sm" />
+          </div>
+             <div>
             <label class="block text-xs font-semibold mb-1">Apparently Well Until</label>
             <input id="wellUntil" type="text" placeholder="e.g., 5 days ago" class="w-full border rounded p-2 text-sm" />
           </div>
@@ -2060,13 +2324,65 @@
     </button>
   </div>
 
-  <!-- 11.3 Chrome-Style Floating Ask Gemini Button -->
-  <button id="geminiFloatBtn" onclick="toggleGeminiModal()" class="fixed bottom-5 right-5 z-40 chrome-pill-btn gemini-chrome-fab text-white font-bold px-5 py-3 text-sm border border-white/25">
+<!-- 11.3 Owner-Only Floating Ask Gemini Developer Button -->
+  <button id="geminiFloatBtn" onclick="toggleGeminiModal()" class="hidden fixed bottom-5 right-5 z-40 chrome-pill-btn gemini-chrome-fab text-white font-bold px-5 py-3 text-sm border border-white/25">
     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
       <path d="M12 2C12.5 7.5 16.5 11.5 22 12C16.5 12.5 12.5 16.5 12 22C11.5 16.5 7.5 12.5 2 12C7.5 11.5 11.5 7.5 12 2Z"/>
     </svg>
     <span>Ask Gemini</span>
   </button>
+
+  <!-- 11.3B Gmail-Style Right Gemini Site Guide Sidebar -->
+  <aside id="geminiHelpSidebar" class="bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 flex flex-col no-print">
+    <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+      <div>
+        <div class="font-extrabold text-xs">✨ Ask Gemini — Site Guide</div>
+        <div class="text-[10px] text-slate-400">How to use Pediatric History Performa</div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="toggleGeminiHelpSidebar(false); openPedsTutorial(0);" class="text-[10px] bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-400/40 px-2 py-1 rounded-full font-bold">🎓 Tutorial</button>
+        <button type="button" onclick="toggleGeminiHelpSidebar(false)" class="w-7 h-7 rounded-full hover:bg-slate-800 text-slate-300 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+    </div>
+    <div id="geminiHelpMessages" class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs">
+      <div class="bg-blue-50 dark:bg-slate-800 border border-blue-200 dark:border-slate-700 rounded-2xl p-3 space-y-2">
+        <div class="font-bold text-blue-900 dark:text-blue-300">👋 Need help using the Proforma?</div>
+        <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">Ask how auto-modules, diet recall, milestone tables, or AI case generation work.</p>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="sendGeminiHelpQuestion('How do symptom modules auto-activate?')" class="text-[10px] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 px-2.5 py-1 rounded-full font-semibold">🌡️ Auto modules</button>
+          <button type="button" onclick="sendGeminiHelpQuestion('How do I calculate 24-hour diet deficit and fluids?')" class="text-[10px] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 px-2.5 py-1 rounded-full font-semibold">🍲 Diet &amp; fluids</button>
+          <button type="button" onclick="sendGeminiHelpQuestion('How do I use the top Find bar and shortcuts?')" class="text-[10px] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 px-2.5 py-1 rounded-full font-semibold">🔍 Find &amp; codes</button>
+        </div>
+      </div>
+    </div>
+    <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+      <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-full px-3 py-1.5">
+        <input id="geminiHelpInput" type="text" placeholder="Ask how to use this website..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendGeminiHelpQuestion(); }" class="flex-1 bg-transparent text-xs focus:outline-none text-slate-800 dark:text-slate-100" />
+        <button type="button" onclick="sendGeminiHelpQuestion()" class="chrome-pill-btn bg-blue-600 hover:bg-blue-500 text-white px-3 py-1 text-[11px] font-bold shrink-0">Ask ➔</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 11.3C Interactive First-Time Website Tutorial Modal -->
+  <div id="pedsTutorialModal" class="hidden fixed inset-0 z-[95] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="modal-card bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-blue-500/40">
+      <div class="bg-slate-950 text-white px-5 py-4 flex items-center justify-between border-b border-slate-800">
+        <div>
+          <h3 class="font-extrabold text-sm">🎓 Pediatric History Performa — Quick Guide</h3>
+          <p id="pedsTutCounter" class="text-[11px] text-blue-300 font-clinical-mono">Step 1 of 4</p>
+        </div>
+        <button type="button" onclick="closePedsTutorial()" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="pedsTutBody" class="space-y-2.5 text-xs text-slate-700 dark:text-slate-200 leading-relaxed min-h-[150px]"></div>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" id="pedsTutBackBtn" onclick="prevPedsTutorialStep()" class="chrome-pill-btn bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-4 py-2 text-xs">⬅ Back</button>
+          <button type="button" onclick="closePedsTutorial()" class="text-[11px] text-slate-400 hover:underline">Skip</button>
+          <button type="button" id="pedsTutNextBtn" onclick="nextPedsTutorialStep()" class="chrome-pill-btn bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 text-xs font-bold shadow">Next ➔</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- 11.4 Modal 0: Centered AI Case Presentation & Auto-Sheet Sync Popup Window -->
   <div id="summaryPopupModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
@@ -2094,6 +2410,9 @@
             <button onclick="polishWithGemini()" id="aiBtn" class="chrome-pill-btn gemini-chrome-fab text-white text-xs px-3.5 py-2 shadow">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C12.5 7.5 16.5 11.5 22 12C16.5 12.5 12.5 16.5 12 22C11.5 16.5 7.5 12.5 2 12C7.5 11.5 11.5 7.5 12 2Z"/></svg>
               <span>Regenerate with AI &amp; DDx</span>
+            </button>
+   <button type="button" id="summaryListenBtn" onclick="toggleCaseAudioReadout(document.getElementById('outputParagraphs').value, this)" class="chrome-pill-btn bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs px-3.5 py-2">
+              <span>🔊 Listen</span>
             </button>
             <button onclick="copySummary()" class="chrome-pill-btn bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs px-3.5 py-2">
               <span>📋 Copy</span>
@@ -2284,9 +2603,28 @@
           ☁️ Connected to Firebase (`danny-code-peds-history-vault`)
         </div>
 
-        <div id="loggedOutView" class="space-y-3">
-          <button onclick="signInWithGoogle()" class="w-full chrome-pill-btn justify-center bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 shadow text-sm">
-            <span>G</span> <span>Sign in with Google</span>
+<div id="loggedOutView" class="space-y-3">
+          <div id="modalMatchedAccountsBox" class="hidden space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center justify-between">
+              <span>✓ Present Accounts Matched on Device</span>
+              <span class="text-[10px] text-slate-400 font-normal">Tap to sign in</span>
+            </div>
+            <div id="modalMatchedAccountsList" class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <div class="bg-slate-100 dark:bg-slate-950/70 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Check / Match a Device Email with Website Access
+            </label>
+            <div class="flex gap-1.5">
+              <input id="modalCheckDeviceEmailInput" type="email" name="email" autocomplete="username email" placeholder="Tap to autofill or type Gmail..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); checkAndAddDeviceEmail('modalCheckDeviceEmailInput'); }" class="flex-1 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900" />
+              <button type="button" onclick="checkAndAddDeviceEmail('modalCheckDeviceEmailInput')" class="chrome-pill-btn bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-600 px-3 py-1.5 text-xs shrink-0">Match</button>
+            </div>
+            <div id="modalCheckEmailFeedback" class="hidden text-[11px] pt-0.5"></div>
+          </div>
+
+          <button onclick="signInWithGoogle('')" class="w-full chrome-pill-btn justify-center bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 shadow text-sm">
+            <span>G</span> <span id="modalOtherAccountBtnText">Sign in with Google</span>
           </button>
           <div class="bg-indigo-50 p-3.5 rounded-2xl border border-indigo-200 space-y-1.5 text-indigo-950">
             <div class="font-bold">1-Device Security &amp; Cloud Vault:</div>
@@ -2354,6 +2692,63 @@
             </button>
           </div>
         </div>
+ <div class="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block font-bold text-sm">🧠 Gemini AI Model Engine</label>
+            <button type="button" onclick="refreshLiveGeminiModelsFromApi(true)" class="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline">
+              🔄 Refresh Live Models
+            </button>
+          </div>
+          <select id="userGeminiModelSelect" onchange="saveUserPreferredModel(this.value)" class="w-full border rounded-xl px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-900">
+            <option value="gemini-4-hydrogen">✨ Gemini 4 Hydrogen (Recommended — Free &amp; Paid)</option>
+            <option value="gemini-4-carbon">🚀 Gemini 4 Carbon (Flagship Reasoning — Paid)</option>
+            <option value="gemini-4-neon">🔮 Gemini 4 Neon (Fast Pro Reasoning — Paid)</option>
+            <option value="gemini-3.8-flash">💨 Gemini 3.8 Flash (Fast Stable)</option>
+            <option value="gemini-2.5-flash">⚡ Gemini 2.5 Flash (Stable Fallback)</option>
+          </select>
+          <p id="liveGeminiModelsHint" class="text-[10px] text-slate-400 leading-relaxed">
+            Syncs automatically with the latest available Google Gemini models from your key.
+          </p>
+        </div>
+
+        <div class="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-2.5">
+          <label class="block font-bold text-sm">🌐 Output Language &amp; Audio Voice</label>
+          <div class="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">1. AI Reply Language</label>
+              <select id="userChatLanguageSelect" onchange="saveUserPreferredChatLanguage(this.value)" class="w-full border rounded-xl px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-900">
+                <option value="AUTO_MATCH">✨ Auto-Detect</option>
+                <option value="English">🇬🇧 English (Clinical Standard)</option>
+                <option value="Hinglish (Hindi written in English letters)">🇮🇳 Hinglish</option>
+                <option value="Hindi (Devanagari script)">🇮🇳 Hindi (हिंदी)</option>
+                <option value="Odia written in English letters">🇮🇳 Odia (in English letters)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">2. Audio Voice Model</label>
+                <span class="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">1 click = Test • 2 clicks = Select</span>
+              </div>
+              <div id="userTtsVoiceList" class="max-h-36 overflow-y-auto space-y-1 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">3. Audio Speaking Speed</label>
+                <div class="flex items-center gap-1.5">
+                  <span id="settingsTtsSpeedValue" class="text-xs font-clinical-mono font-bold text-blue-600 dark:text-blue-400">0.75x</span>
+                  <button type="button" onclick="saveUserTtsSpeed(1, true)" class="text-[10px] px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">1x</button>
+                </div>
+              </div>
+              <input id="userTtsSpeedSlider" type="range" min="0.25" max="2" step="0.05" value="0.75" oninput="saveUserTtsSpeed(this.value, false)" onchange="saveUserTtsSpeed(this.value, true)" class="w-full accent-blue-600 cursor-pointer" />
+              <div class="flex justify-between text-[10px] font-clinical-mono text-slate-400">
+                <span>0.25x</span><span>0.75x</span><span>1x</span><span>1.5x</span><span>2x</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="border-t border-slate-200 dark:border-slate-700 pt-3 flex justify-between items-center">
           <span class="text-slate-600 dark:text-slate-300">Manage Cloud API Key Vault</span>
           <button onclick="toggleSettingsModal(); toggleLoginModal();" class="chrome-pill-btn bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-1.5">🔑 Open Vault</button>
@@ -2446,11 +2841,30 @@
           Access is restricted to authorized Gmail IDs on <strong>1 active device at a time</strong>.
         </p>
       </div>
-      <div id="privateGateError" class="hidden bg-rose-950/80 border border-rose-700 text-rose-200 text-xs p-3 rounded-2xl"></div>
-      <button onclick="signInWithGoogle()" class="w-full chrome-pill-btn justify-center bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 shadow-lg text-sm">
-        <span>G</span> <span>Sign in / Claim Active Device Slot</span>
-      </button>
+<div id="privateGateError" class="hidden bg-rose-950/80 border border-rose-700 text-rose-200 text-xs p-3 rounded-2xl"></div>
 
+      <div id="gateMatchedAccountsBox" class="hidden text-left space-y-2 bg-slate-950/80 p-3 rounded-2xl border border-emerald-700/50">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-between">
+          <span>✓ Present Accounts in Website</span>
+          <span class="text-[10px] text-slate-400 font-normal">Tap to login</span>
+        </div>
+        <div id="gateMatchedAccountsList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+      </div>
+
+      <div class="text-left bg-slate-950/60 p-2.5 rounded-2xl border border-slate-800 space-y-1.5">
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Check if Your Device Gmail is Authorized
+        </label>
+        <div class="flex gap-1.5">
+          <input id="gateCheckDeviceEmailInput" type="email" name="email" autocomplete="username email" placeholder="Tap to pick device email..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); checkAndAddDeviceEmail('gateCheckDeviceEmailInput'); }" class="flex-1 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs bg-slate-900 text-white" />
+          <button type="button" onclick="checkAndAddDeviceEmail('gateCheckDeviceEmailInput')" class="chrome-pill-btn bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-600 px-3 py-1.5 text-xs shrink-0">Check</button>
+        </div>
+        <div id="gateCheckEmailFeedback" class="hidden text-[11px] pt-0.5"></div>
+      </div>
+
+      <button onclick="signInWithGoogle('')" class="w-full chrome-pill-btn justify-center bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 shadow-lg text-sm">
+        <span>G</span> <span id="gateOtherAccountBtnText">Sign in / Claim Active Device Slot</span>
+      </button>
       <!-- App Store / Google Play Reviewer Access Passcode Box (Guideline 2.1 Compliance) -->
       <div class="pt-2 border-t border-slate-800 space-y-2">
         <button type="button" onclick="document.getElementById('storeReviewerBox').classList.toggle('hidden')" class="text-[11px] text-slate-400 hover:text-blue-400 underline block mx-auto">
@@ -2486,9 +2900,92 @@
       appId: "1:323627663661:web:fe7b1854cb21e1720c93a4"
     };
 
-    firebase.initializeApp(firebaseConfig);
+firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
+
+    // Automated Zero-PII Crash Reporter (Strips API Keys & Emails; Never Logs Patient Data)
+    const PEDS_BUILD_VERSION = "PedsHistory-v6.0-2026-12";
+    let lastCrashFingerprint = "", lastCrashTimeMs = 0;
+
+    function sanitizeCrashText(str) {
+      return String(str || "")
+        .replace(/AIza[0-9A-Za-z\-_]{20,}/g, "[REDACTED_API_KEY]")
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
+        .slice(0, 1800);
+    }
+
+    async function reportPedsCrash(source, message, stack = "", line = 0, col = 0) {
+      const cleanMsg = sanitizeCrashText(message);
+      const cleanStack = sanitizeCrashText(stack);
+      const fp = `${source}|${cleanMsg}|${line}`;
+      const now = Date.now();
+      if (fp === lastCrashFingerprint && (now - lastCrashTimeMs) < 30000) return;
+      lastCrashFingerprint = fp;
+      lastCrashTimeMs = now;
+
+      const report = {
+        version: PEDS_BUILD_VERSION,
+        source: String(source || "runtime"),
+        message: cleanMsg || "Unknown error",
+        stack: cleanStack,
+        line: Number(line || 0),
+        col: Number(col || 0),
+        activeView: document.body?.classList.contains("peds-chat-mode") ? "peds_chat" : `section_${typeof currentOrbitSectionIndex === "number" ? currentOrbitSectionIndex + 1 : 0}`,
+        activeModel: localStorage.getItem("peds_preferred_model_v1") || "gemini-4-hydrogen",
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+        userAgent: (navigator.userAgent || "").slice(0, 180),
+        occurredAtISO: new Date(now).toISOString(),
+        occurredAtMs: now
+      };
+
+      try {
+        const local = JSON.parse(localStorage.getItem("peds_local_crashes_v1") || "[]");
+        local.unshift(report);
+        localStorage.setItem("peds_local_crashes_v1", JSON.stringify(local.slice(0, 10)));
+      } catch (e) {}
+
+      try {
+        if (auth?.currentUser) await db.collection("crash_reports").add(report);
+      } catch (e) {}
+    }
+
+    window.addEventListener("error", (ev) => reportPedsCrash("window.error", ev.message, ev.error?.stack || "", ev.lineno, ev.colno));
+    window.addEventListener("unhandledrejection", (ev) => {
+      const r = ev.reason;
+      reportPedsCrash("unhandledrejection", r?.message || String(r || "Unhandled rejection"), r?.stack || "", 0, 0);
+    });
+
+    async function openOwnerCrashReportsAndCopy() {
+      if (!isCurrentUserAdmin()) return;
+      showStatusToast("🔄 Fetching latest crash reports...");
+      const reports = [];
+      try {
+        const snap = await db.collection("crash_reports").orderBy("occurredAtMs", "desc").limit(15).get();
+        snap.forEach(doc => reports.push({ id: doc.id, ...doc.data() }));
+      } catch (e) {}
+      if (!reports.length) {
+        try { reports.push(...JSON.parse(localStorage.getItem("peds_local_crashes_v1") || "[]")); } catch (e) {}
+      }
+      if (!reports.length) { showStatusToast("✅ Zero crash reports logged!"); return; }
+
+      const bundle = `Analyze these Pediatric History (${PEDS_BUILD_VERSION}) crash reports and give exact code fixes:\n\n` +
+        reports.map((r, i) => `### Crash #${i + 1} (${r.occurredAtISO})\n- **Source:** ${r.source} | **Line:Col:** ${r.line}:${r.col} | **View:** ${r.activeView}\n- **Model:** ${r.activeModel} | **Viewport:** ${r.viewport}\n- **Message:** ${r.message}\n- **Stack:**\n\`\`\`\n${r.stack || "(no stack)"}\n\`\`\`\n`).join("\n");
+      navigator.clipboard?.writeText(bundle).catch(() => {});
+      showStatusToast(`📋 Copied ${reports.length} crash report(s) for debugging!`);
+    }
+
+    async function clearOwnerCrashReports() {
+      if (!isCurrentUserAdmin() || !confirm("Delete all stored crash reports from Firestore & local cache?")) return;
+      localStorage.removeItem("peds_local_crashes_v1");
+      try {
+        const snap = await db.collection("crash_reports").limit(50).get();
+        const batch = db.batch();
+        snap.forEach(doc => batch.delete(doc.ref));
+        if (!snap.empty) await batch.commit();
+      } catch (e) {}
+      showStatusToast("🗑️ Crash reports cleared.");
+    }
 
     window.ADMIN_OWNER_EMAIL = "satya.srinivash1234@gmail.com";
     window.BANNED_RESIDUE_EMAIL = "satya.srinivash123@gmail.com";
@@ -2706,8 +3203,12 @@
       wm.innerHTML = html;
     }
 
-    function triggerCaptureShield() { document.body.classList.add('capture-shield-active'); }
-    function dismissCaptureShield() { document.body.classList.remove('capture-shield-active'); }
+let isAuthOrExternalActionActive = false;
+    function triggerCaptureShield() {
+      if (isAuthOrExternalActionActive || isTrueAdminAccount()) return;
+      document.body.classList.add('capture-shield-active');
+    }
+       function dismissCaptureShield() { document.body.classList.remove('capture-shield-active'); }
 
     function initAntiCaptureProtection() {
       document.addEventListener('visibilitychange', () => { if (document.hidden) triggerCaptureShield(); });
@@ -2783,8 +3284,19 @@
     function openAboutModal() { document.getElementById('aboutModal').classList.remove('hidden'); }
     function closeAboutModal() { document.getElementById('aboutModal').classList.add('hidden'); }
     function closeSummaryPopupModal() { document.getElementById('summaryPopupModal').classList.add('hidden'); }
-    function toggleLoginModal() { document.getElementById('loginModal').classList.toggle('hidden'); }
-    function toggleSettingsModal() { injectPrivacySettingsUI(); document.getElementById('settingsModal').classList.toggle('hidden'); }
+function toggleLoginModal() {
+      const modal = document.getElementById('loginModal');
+      modal.classList.toggle('hidden');
+      if (!modal.classList.contains('hidden')) renderDeviceAccountMatchers();
+    }
+    function toggleSettingsModal() {
+      injectPrivacySettingsUI();
+      syncPedsSettingsSelectors();
+      populateTtsVoiceSelectors();
+      const modal = document.getElementById('settingsModal');
+      modal.classList.toggle('hidden');
+      if (!modal.classList.contains('hidden')) refreshLiveGeminiModelsFromApi(false);
+    }
     function toggleGeminiModal() { document.getElementById('geminiModal').classList.toggle('hidden'); }
 
     function initTheme() { applyTheme(localStorage.getItem('peds_theme_pref') || 'light'); }
@@ -2899,44 +3411,200 @@
       }
       return '';
     }
-    function isCurrentUserAdmin(user = currentGoogleUser) {
+let statusToastTimer = null;
+    function showStatusToast(msg) {
+      let pill = document.getElementById('pedsFloatingToast');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'pedsFloatingToast';
+        pill.className = 'fixed bottom-16 lg:bottom-6 left-1/2 -translate-x-1/2 z-[110] bg-slate-900 text-white border border-blue-500/60 px-4 py-2 rounded-full text-xs font-semibold shadow-2xl transition-opacity duration-200 pointer-events-none no-print';
+        document.body.appendChild(pill);
+      }
+      pill.textContent = msg;
+      pill.style.opacity = '1';
+      pill.classList.remove('hidden');
+      clearTimeout(statusToastTimer);
+      statusToastTimer = setTimeout(() => {
+        pill.style.opacity = '0';
+        setTimeout(() => pill.classList.add('hidden'), 220);
+      }, 2600);
+    }
+
+    function isTrueAdminAccount(user = currentGoogleUser) {
       return getUserEmailFromFirebase(user) === normalizeEmail(window.ADMIN_OWNER_EMAIL);
+    }
+    function isOwnerInUserPreviewMode() {
+      return sessionStorage.getItem('peds_owner_user_preview') === 'true';
+    }
+    function isCurrentUserAdmin(user = currentGoogleUser) {
+      return isTrueAdminAccount(user) && !isOwnerInUserPreviewMode();
+    }
+    function syncHeaderRoleControls() {
+      const isAdmin = isCurrentUserAdmin();
+      const trueAdmin = isTrueAdminAccount();
+      const previewing = trueAdmin && isOwnerInUserPreviewMode();
+      document.getElementById('geminiFloatBtn')?.classList.toggle('hidden', !isAdmin);
+      document.getElementById('headerExitUserPreviewBtn')?.classList.toggle('hidden', !previewing);
+      document.getElementById('popupOwnerBadge')?.classList.toggle('hidden', !trueAdmin);
+      const switchBtn = document.getElementById('popupRoleSwitchBtn');
+      const switchTxt = document.getElementById('popupRoleSwitchText');
+      if (switchBtn && switchTxt) {
+        switchBtn.classList.toggle('hidden', !trueAdmin);
+        switchTxt.textContent = previewing ? '👑 Switch Back to Owner Mode' : '👁️ Switch to User Mode';
+      }
+    }
+    function toggleOwnerUserPreviewMode() {
+      if (!isTrueAdminAccount()) return;
+      const next = !isOwnerInUserPreviewMode();
+      if (next) sessionStorage.setItem('peds_owner_user_preview', 'true');
+      else sessionStorage.removeItem('peds_owner_user_preview');
+      syncHeaderRoleControls();
+      renderForensicWatermark();
+      injectPrivacySettingsUI();
+      showStatusToast(next ? '👁️ Switched to User Mode Preview' : '👑 Switched Back to Owner Mode');
     }
     function cleanEmailList(list) {
       return (list || []).map(e => normalizeEmail(e)).filter(e => e && e !== window.BANNED_RESIDUE_EMAIL && e !== window.ADMIN_OWNER_EMAIL);
     }
 
+function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function getSavedDeviceAccounts() {
+      try {
+        const list = JSON.parse(localStorage.getItem('peds_device_accounts_v1') || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch { return []; }
+    }
+
+    function rememberDeviceAccount(email, displayName = '', photoURL = '') {
+      const norm = normalizeEmail(email);
+      if (!norm || !norm.includes('@') || norm === window.BANNED_RESIDUE_EMAIL) return;
+      const list = getSavedDeviceAccounts();
+      const idx = list.findIndex(a => normalizeEmail(a.email) === norm);
+      const entry = {
+        email: norm,
+        name: displayName || (idx >= 0 ? list[idx].name : '') || norm.split('@')[0],
+        photo: photoURL || (idx >= 0 ? list[idx].photo : '') || DEFAULT_AVATAR_SVG,
+        isOwner: norm === normalizeEmail(window.ADMIN_OWNER_EMAIL),
+        lastSeen: new Date().toISOString()
+      };
+      if (idx >= 0) list[idx] = entry;
+      else list.unshift(entry);
+      localStorage.setItem('peds_device_accounts_v1', JSON.stringify(list.slice(0, 8)));
+    }
+
+    function removeRememberedDeviceAccount(email, event) {
+      if (event) event.stopPropagation();
+      const norm = normalizeEmail(email);
+      localStorage.setItem('peds_device_accounts_v1', JSON.stringify(getSavedDeviceAccounts().filter(a => normalizeEmail(a.email) !== norm)));
+      renderDeviceAccountMatchers();
+    }
+
+    async function fetchWebsiteAllowedEmailsSet() {
+      let cfg = getPrivacyConfig();
+      try {
+        const snap = await db.collection('site_settings').doc('access_control').get();
+        if (snap.exists) {
+          cfg = { enabled: Boolean(snap.data().enabled), emails: cleanEmailList(snap.data().emails) };
+          localStorage.setItem('peds_privacy_config_v3', JSON.stringify(cfg));
+        }
+      } catch (e) {}
+      return { enabled: Boolean(cfg.enabled), allowedSet: new Set([normalizeEmail(window.ADMIN_OWNER_EMAIL), ...cleanEmailList(cfg.emails)]) };
+    }
+
+    async function renderDeviceAccountMatchers() {
+      const { enabled, allowedSet } = await fetchWebsiteAllowedEmailsSet();
+      const matched = getSavedDeviceAccounts().filter(acc => !enabled || Boolean(acc.isOwner) || allowedSet.has(normalizeEmail(acc.email)));
+      const buildCards = (accounts) => accounts.map(acc => {
+        const safeEmail = escapeHtml(acc.email);
+        return `<div onclick="signInWithGoogle('${safeEmail}')" class="group cursor-pointer flex items-center justify-between p-2 rounded-xl bg-slate-900 hover:bg-blue-950/70 border border-slate-700 hover:border-blue-400 transition-all">
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <img src="${escapeHtml(acc.photo || DEFAULT_AVATAR_SVG)}" alt="" class="w-8 h-8 rounded-full object-cover border border-slate-600 shrink-0 bg-slate-800" />
+            <div class="overflow-hidden text-left">
+              <div class="text-xs font-bold text-white truncate group-hover:text-blue-300">${escapeHtml(acc.name)}</div>
+              <div class="text-[10px] text-slate-400 truncate font-clinical-mono">${safeEmail}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 ml-2">
+            <span class="text-[10px] bg-emerald-950/90 text-emerald-300 border border-emerald-700/60 px-2 py-0.5 rounded-full font-clinical-mono font-bold">${acc.isOwner ? 'Owner' : '✓ In Website'}</span>
+            <button type="button" onclick="removeRememberedDeviceAccount('${safeEmail}', event)" class="text-slate-500 hover:text-rose-400 text-xs px-1" title="Forget">✕</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      [['modalMatchedAccountsBox', 'modalMatchedAccountsList', 'modalOtherAccountBtnText', 'Sign in with Google'],
+       ['gateMatchedAccountsBox', 'gateMatchedAccountsList', 'gateOtherAccountBtnText', 'Sign in / Claim Active Device Slot']].forEach(([bId, lId, tId, defTxt]) => {
+        const box = document.getElementById(bId), list = document.getElementById(lId), btnTxt = document.getElementById(tId);
+        if (!box || !list) return;
+        if (matched.length > 0) {
+          list.innerHTML = buildCards(matched);
+          box.classList.remove('hidden');
+          if (btnTxt) btnTxt.textContent = 'Login with another Google account';
+        } else {
+          box.classList.add('hidden');
+          if (btnTxt) btnTxt.textContent = defTxt;
+        }
+      });
+    }
+
+    async function checkAndAddDeviceEmail(inputId) {
+      const inputEl = document.getElementById(inputId);
+      const fb = document.getElementById(inputId === 'modalCheckDeviceEmailInput' ? 'modalCheckEmailFeedback' : 'gateCheckEmailFeedback');
+      const email = normalizeEmail(inputEl?.value || '');
+      if (!email || !email.includes('@')) {
+        if (fb) { fb.textContent = '⚠️ Enter a valid Gmail address.'; fb.className = 'text-[11px] pt-0.5 text-amber-400 font-semibold'; }
+        return;
+      }
+      const { enabled, allowedSet } = await fetchWebsiteAllowedEmailsSet();
+      if (!enabled || allowedSet.has(email)) {
+        rememberDeviceAccount(email);
+        if (inputEl) inputEl.value = '';
+        if (fb) { fb.textContent = `✅ ${email} is registered! Tap it above to sign in.`; fb.className = 'text-[11px] pt-0.5 text-emerald-400 font-semibold'; }
+        await renderDeviceAccountMatchers();
+      } else if (fb) {
+        fb.textContent = `❌ ${email} is not in the Allowed Gmails list.`; fb.className = 'text-[11px] pt-0.5 text-rose-400 font-semibold';
+      }
+    }
+
     auth.onAuthStateChanged(async (user) => {
       currentGoogleUser = user;
+      if (user?.email) rememberDeviceAccount(user.email, user.displayName, user.photoURL);
       renderForensicWatermark();
       injectPrivacySettingsUI();
+      syncHeaderRoleControls();
+      await renderDeviceAccountMatchers();
       await enforcePrivateAccessGate(user);
 
       const statusBox = document.getElementById('vaultSyncStatus');
       if (!user) {
         activeSessionKey = '';
         sessionStorage.removeItem('peds_active_session_key');
+        sessionStorage.removeItem('peds_owner_user_preview');
         updateAuthUI('logged_out');
         loadMedicoProfileUI();
+        updateSidebarCaseCount();
         return;
       }
 
       await claimSingleDeviceSessionSlot(user);
-      statusBox.textContent = `🔄 Signed in as ${user.email} — Checking Cloud Vault...`;
+      if (statusBox) statusBox.textContent = `🔄 Signed in as ${user.email} — Checking Cloud Vault...`;
       let loadedKey = '';
       try {
         const docSnap = await db.collection('medico_vault').doc(user.uid).get();
-        if (docSnap.exists && docSnap.data().encryptedKey) {
-          loadedKey = atob(docSnap.data().encryptedKey);
-        }
+        if (docSnap.exists && docSnap.data().encryptedKey) loadedKey = atob(docSnap.data().encryptedKey);
       } catch (err) {}
 
       if (!loadedKey) {
         const localBackup = localStorage.getItem('peds_uid_vault_' + user.uid);
-        if (localBackup) loadedKey = atob(localBackup);
+        if (localBackup) { try { loadedKey = atob(localBackup); } catch (e) {} }
       }
 
       loadMedicoProfileUI();
+      updateSidebarCaseCount();
       if (loadedKey) {
         activeSessionKey = loadedKey;
         sessionStorage.setItem('peds_active_session_key', loadedKey);
@@ -2949,30 +3617,52 @@
       }
     });
 
-    async function signInWithGoogle() {
+    async function signInWithGoogle(hintEmail = '') {
+      if (window.location.protocol === 'file:') {
+        showStatusToast('⚠️ Google Sign-In requires the live https:// URL.');
+        return;
+      }
+      if (isAuthOrExternalActionActive) return;
+      isAuthOrExternalActionActive = true;
       const provider = new firebase.auth.GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      try { await auth.signInWithPopup(provider); } catch (err) { await auth.signInWithRedirect(provider); }
+      const cleanHint = normalizeEmail(hintEmail);
+      if (cleanHint && cleanHint.includes('@')) provider.setCustomParameters({ login_hint: cleanHint });
+      else provider.setCustomParameters({ prompt: 'select_account' });
+      try {
+        await auth.signInWithPopup(provider);
+      } catch (err) {
+        if (err.code === 'auth/popup-blocked') {
+          await auth.signInWithRedirect(provider);
+        } else if (err.code !== 'auth/popup-closed-by-user') {
+          showStatusToast('⚠️ Sign-in error: ' + (err.code || err.message));
+        }
+      } finally {
+        isAuthOrExternalActionActive = false;
+      }
     }
 
     async function saveKeyToCloudVault(inputElementId) {
-      if (!currentGoogleUser) { alert('Please sign in with Google first.'); return; }
+      if (!currentGoogleUser) { showStatusToast('⚠️ Please sign in with Google first.'); return; }
       const rawKey = document.getElementById(inputElementId).value.trim();
-      if (!rawKey) { alert('Please paste your Gemini API key'); return; }
+      if (!rawKey) { showStatusToast('⚠️ Please paste your Gemini API key.'); return; }
       const encoded = btoa(rawKey);
       localStorage.setItem('peds_uid_vault_' + currentGoogleUser.uid, encoded);
       try {
-        await db.collection('medico_vault').doc(currentGoogleUser.uid).set({ email: currentGoogleUser.email, encryptedKey: encoded }, { merge: true });
+        await db.collection('medico_vault').doc(currentGoogleUser.uid).set({ email: currentGoogleUser.email, encryptedKey: encoded, updatedAt: new Date().toISOString() }, { merge: true });
       } catch (err) {}
+      document.getElementById(inputElementId).value = '';
       activeSessionKey = rawKey;
       sessionStorage.setItem('peds_active_session_key', rawKey);
       updateAuthUI('unlocked');
       document.getElementById('loginModal').classList.add('hidden');
+      showStatusToast('🔒 Gemini API key saved to Cloud Vault!');
     }
 
     async function handleMedicoLogout() {
+      stopPedsAudioReadout();
       activeSessionKey = '';
       sessionStorage.removeItem('peds_active_session_key');
+      sessionStorage.removeItem('peds_owner_user_preview');
       closeAccountPopup();
       await releaseSingleDeviceSessionSlot(currentGoogleUser);
       await auth.signOut();
@@ -2982,12 +3672,29 @@
     function updateAuthUI(state) {
       const loginBtn = document.getElementById('headerLoginBtn');
       const avatarBtn = document.getElementById('headerAvatarBtn');
+      const loggedOutView = document.getElementById('loggedOutView');
+      const firstTimeKeyView = document.getElementById('firstTimeKeyView');
+      const loggedInView = document.getElementById('loggedInView');
+      const activeUserDisplay = document.getElementById('activeUserDisplay');
+      const statusBox = document.getElementById('vaultSyncStatus');
+
       if (currentGoogleUser) {
-        loginBtn.classList.add('hidden');
-        avatarBtn.classList.remove('hidden');
+        loginBtn?.classList.add('hidden');
+        avatarBtn?.classList.remove('hidden');
+        if (activeUserDisplay) activeUserDisplay.textContent = `Signed in as ${currentGoogleUser.email}`;
       } else {
-        loginBtn.classList.remove('hidden');
-        avatarBtn.classList.add('hidden');
+        loginBtn?.classList.remove('hidden');
+        avatarBtn?.classList.add('hidden');
+      }
+      if (loggedOutView && firstTimeKeyView && loggedInView) {
+        loggedOutView.classList.toggle('hidden', state !== 'logged_out');
+        firstTimeKeyView.classList.toggle('hidden', state !== 'needs_key');
+        loggedInView.classList.toggle('hidden', state !== 'unlocked');
+      }
+      if (statusBox) {
+        if (state === 'unlocked') statusBox.textContent = `✅ Cloud Vault Unlocked (${currentGoogleUser?.email || ''})`;
+        else if (state === 'needs_key') statusBox.textContent = `⚠️ Paste your Gemini API key once to finish setup`;
+        else statusBox.textContent = `☁️ Connected to Firebase (danny-code-peds-history-vault)`;
       }
     }
 
@@ -3029,11 +3736,19 @@ function injectPrivacySettingsUI() {
             </button>
           </div>
 
-          <div id="allowedEmailsListContainer" class="max-h-36 overflow-y-auto space-y-1.5 pr-0.5"></div>
+<div id="allowedEmailsListContainer" class="max-h-36 overflow-y-auto space-y-1.5 pr-0.5"></div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+            <button type="button" onclick="openOwnerCrashReportsAndCopy()" class="chrome-pill-btn justify-center bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 py-1.5 text-[11px]">
+              🛠️ Copy Crash Reports
+            </button>
+            <button type="button" onclick="clearOwnerCrashReports()" class="chrome-pill-btn justify-center bg-slate-200 dark:bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-600 dark:text-slate-300 py-1.5 text-[11px]">
+              🗑️ Clear Crashes
+            </button>
+          </div>
         </div>
       `;
       settingsContainer.appendChild(div);
-      loadPrivacySettingsIntoUI();
+     loadPrivacySettingsIntoUI();
     }
 
     function getPrivacyConfig() {
@@ -3167,10 +3882,21 @@ function injectPrivacySettingsUI() {
       overlay.classList.remove('hidden');
     }
 
-    function getStoredCases() {
-      try { return JSON.parse(localStorage.getItem('peds_saved_cases_db_v1') || '[]'); } catch { return []; }
+function getCasesStorageKey() {
+      if (!currentGoogleUser || isTrueAdminAccount(currentGoogleUser)) return 'peds_saved_cases_db_v1';
+      return 'peds_saved_cases_' + normalizeEmail(currentGoogleUser.email);
     }
-    function setStoredCases(cases) { localStorage.setItem('peds_saved_cases_db_v1', JSON.stringify(cases)); updateSidebarCaseCount(); }
+    function getStoredCases() {
+      try { return JSON.parse(localStorage.getItem(getCasesStorageKey()) || '[]'); } catch { return []; }
+    }
+    function setStoredCases(cases) {
+      try {
+        localStorage.setItem(getCasesStorageKey(), JSON.stringify(cases));
+      } catch (err) {
+        showStatusToast('⚠️ Browser storage full. Export CSV & clear old cases in Storage.');
+      }
+      updateSidebarCaseCount();
+    }
     function updateSidebarCaseCount() {
       const countEl = document.getElementById('sidebarCaseCount');
       if (countEl) countEl.textContent = getStoredCases().length;
@@ -3275,14 +4001,16 @@ function injectPrivacySettingsUI() {
       } catch (err) { if (badge) badge.textContent = '⚠️ Saved Locally'; }
     }
 
-    function loadCaseById(caseId) {
+function loadCaseById(caseId) {
       const found = getStoredCases().find(c => c.id === caseId);
       if (!found) return;
       applyFormSnapshot(found.formData);
       closeStorageModal();
       document.getElementById('searchResultsDropdown').classList.add('hidden');
+      if (typeof switchPedsChatToCurrentPatient === 'function') switchPedsChatToCurrentPatient();
+      showStatusToast(`📂 Loaded ${found.name}`);
     }
-
+       
     function deleteCaseById(caseId) { setStoredCases(getStoredCases().filter(c => c.id !== caseId)); renderStorageTable(); }
     function startBlankPatientCase() { localStorage.removeItem('peds_working_draft_v1'); window.location.hash = ''; window.location.reload(); }
     function clearAllDrafts() { if (confirm('Clear saved cases?')) { localStorage.removeItem('peds_saved_cases_db_v1'); window.location.reload(); } }
@@ -3301,10 +4029,10 @@ function injectPrivacySettingsUI() {
       `).join('');
     }
 
-    function saveGoogleSheetUrl() {
+function saveGoogleSheetUrl() {
       localStorage.setItem('peds_google_sheet_url', document.getElementById('googleSheetUrlInput')?.value.trim() || '');
       localStorage.setItem('peds_google_sheet_webhook', document.getElementById('googleSheetWebhookInput')?.value.trim() || '');
-      alert('Saved!');
+      showStatusToast('✅ Google Sheet URLs saved!');
     }
 
     function openLinkedGoogleSheet() {
@@ -3313,8 +4041,8 @@ function injectPrivacySettingsUI() {
 
     function copyTwoColumnForGoogleSheet() {
       const cases = getStoredCases();
-      navigator.clipboard.writeText(cases.map(c => `=HYPERLINK("${c.shareUrl}", "${c.name}")\t${c.chiefComplaints}`).join('\n'));
-      alert('Copied 2-column rows!');
+      navigator.clipboard.writeText(cases.map(c => `=HYPERLINK("${c.shareUrl}", "${String(c.name || '').replace(/"/g, '""')}")\t${String(c.chiefComplaints || '').replace(/[\t\r\n]+/g, ' ')}`).join('\n'));
+      showStatusToast('📋 Copied 2-column Google Sheet rows!');
     }
 
     function exportTwoColumnCSV() {
@@ -3396,10 +4124,10 @@ function injectPrivacySettingsUI() {
       syncPopupBackgroundBlurState();
     }
 
-    function syncPopupBackgroundBlurState() {
+function syncPopupBackgroundBlurState() {
       const sb = document.getElementById('leftSidebar');
       const isMoreOpen = sb && !sb.classList.contains('-translate-x-full');
-      const modalIds = ['profileModal', 'storageModal', 'settingsModal', 'aboutModal', 'loginModal', 'geminiModal', 'summaryPopupModal', 'shortcutsModal'];
+      const modalIds = ['profileModal', 'storageModal', 'settingsModal', 'aboutModal', 'loginModal', 'geminiModal', 'summaryPopupModal', 'shortcutsModal', 'pedsTutorialModal'];
       const isAnyModalOpen = modalIds.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -3413,28 +4141,113 @@ function injectPrivacySettingsUI() {
 
     function initPopupBlurObserver() {
       ensureShortcutsModalExists();
-      const targetIds = ['leftSidebar', 'accountPopup', 'profileModal', 'storageModal', 'settingsModal', 'aboutModal', 'loginModal', 'geminiModal', 'summaryPopupModal', 'shortcutsModal'];
+      syncHeaderRoleControls();
+      const targetIds = ['leftSidebar', 'accountPopup', 'profileModal', 'storageModal', 'settingsModal', 'aboutModal', 'loginModal', 'geminiModal', 'summaryPopupModal', 'shortcutsModal', 'pedsTutorialModal'];
       const observer = new MutationObserver(() => syncPopupBackgroundBlurState());
       targetIds.forEach(id => {
         const el = document.getElementById(id);
         if (el) observer.observe(el, { attributes: true, attributeFilter: ['class'] });
       });
+      if (!localStorage.getItem('peds_tutorial_seen_v1')) {
+        setTimeout(() => openPedsTutorial(0), 450);
+      }
     }
     window.addEventListener('DOMContentLoaded', initPopupBlurObserver);
+
+    // Interactive Tutorial + Right Gemini Site Guide
+    let pedsTutStep = 0;
+    const PEDS_TUT_STEPS = [
+      "<strong>1. Mandatory (*) Fields &amp; Auto-Modules:</strong> Fill Child's Name, Age, and Chief Complaints (*). Typing keywords like <em>fever</em>, <em>cough</em>, <em>stool</em>, or <em>adolescent</em> automatically unlocks focused history modules.",
+      "<strong>2. Smart Calculators &amp; Milestones:</strong> Use Section 5–8 for Preterm Corrected Age, Holliday-Segar Fluids, Mid-Parental Height, Tickable WHO Milestones, and live ICMR-NIN 2020 24-hour diet recall.",
+      "<strong>3. Universal Find Bar:</strong> Type any patient name or feature keyword (<code>diet</code>, <code>milestones</code>, <code>vaccines</code>, <code>gpe</code>, <code>settings</code>, <code>tutorial</code>, <code>codes</code>) in the top bar and press Enter.",
+      "<strong>4. Ask Gemini Site Guide (✦):</strong> Click the small Gemini star at top-right anytime for instant help on how to use any section."
+    ];
+    function openPedsTutorial(idx = 0) {
+      pedsTutStep = Math.max(0, Math.min(PEDS_TUT_STEPS.length - 1, idx));
+      document.getElementById('pedsTutCounter').textContent = `Step ${pedsTutStep + 1} of ${PEDS_TUT_STEPS.length}`;
+      document.getElementById('pedsTutBody').innerHTML = `<div class="bg-blue-50 dark:bg-slate-800 p-4 rounded-2xl border border-blue-200 dark:border-slate-700">${PEDS_TUT_STEPS[pedsTutStep]}</div>`;
+      document.getElementById('pedsTutBackBtn').classList.toggle('hidden', pedsTutStep === 0);
+      document.getElementById('pedsTutNextBtn').textContent = pedsTutStep === PEDS_TUT_STEPS.length - 1 ? 'Done ✓' : 'Next ➔';
+      document.getElementById('pedsTutorialModal')?.classList.remove('hidden');
+      syncPopupBackgroundBlurState();
+    }
+    function nextPedsTutorialStep() { if (pedsTutStep < PEDS_TUT_STEPS.length - 1) openPedsTutorial(pedsTutStep + 1); else closePedsTutorial(); }
+    function prevPedsTutorialStep() { if (pedsTutStep > 0) openPedsTutorial(pedsTutStep - 1); }
+    function closePedsTutorial() {
+      document.getElementById('pedsTutorialModal')?.classList.add('hidden');
+      localStorage.setItem('peds_tutorial_seen_v1', 'true');
+      syncPopupBackgroundBlurState();
+    }
+
+    function toggleGeminiHelpSidebar(force = null) {
+      const p = document.getElementById('geminiHelpSidebar');
+      if (!p) return;
+      p.classList.toggle('help-open', typeof force === 'boolean' ? force : !p.classList.contains('help-open'));
+    }
+    function sendGeminiHelpQuestion(preset = '') {
+      const inp = document.getElementById('geminiHelpInput');
+      const q = (preset || inp?.value || '').trim();
+      if (!q) return;
+      if (inp) inp.value = '';
+      const box = document.getElementById('geminiHelpMessages');
+      if (!box) return;
+      box.innerHTML += `<div class="flex justify-end"><div class="bg-blue-600 text-white rounded-2xl px-3 py-2 text-xs max-w-[85%]">${q}</div></div>`;
+      const t = q.toLowerCase();
+      let ans = '• Fill mandatory (*) fields in Sections 1–2, step through sections with ←/→ or the right rail, and click <strong>Generate</strong> on the last card.';
+      if (/module|fever|cough|dehyd/.test(t)) ans = '• Type <em>fever</em>, <em>cough</em>, <em>diarrhea/vomiting</em>, or <em>adolescent</em> inside <strong>Chief Complaints</strong> to auto-reveal focused symptom cards.';
+      else if (/diet|fluid|kcal|nutri/.test(t)) ans = '• Enter Weight (kg) in <strong>Growth History</strong> for Holliday-Segar fluids, then add food rows in <strong>Nutritional History</strong> for live ICMR-NIN 2020 RDA deficit.';
+      else if (/find|code|search|shortcut/.test(t)) ans = '• Use the top Find bar to jump to <code>diet</code>, <code>milestones</code>, <code>vaccines</code>, <code>gpe</code>, <code>systemic</code>, <code>settings</code>, <code>tutorial</code>, or <code>codes</code>.';
+      box.innerHTML += `<div class="flex justify-start"><div class="bg-slate-100 dark:bg-slate-800 rounded-2xl px-3 py-2 text-xs max-w-[92%]">${ans}</div></div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // Universal Website Find + Saved Patient Search
+    const PEDS_FIND_COMMANDS = [
+      { id: 'tut', icon: '🎓', title: 'Website Tutorial', keys: 'tutorial guide help tour', run: () => openPedsTutorial(0) },
+      { id: 'gem', icon: '✨', title: 'Ask Gemini Site Guide', keys: 'gemini help guide assistant', run: () => toggleGeminiHelpSidebar(true) },
+      { id: 'sec1', icon: '👶', title: '1. Demographic History', keys: 'demographics name age sex', run: () => switchToOrbitSection(0) },
+      { id: 'sec2', icon: '🩺', title: '2. Chief Complaints & Present Illness', keys: 'chief complaints hopi triage pcm dose', run: () => switchToOrbitSection(1) },
+      { id: 'sec7', icon: '📈', title: '7. Developmental Milestones & DQ', keys: 'milestones developmental dq red flags who', run: () => { const idx = getAllMainSections().findIndex(s => s.textContent.includes('7. Developmental')); if (idx >= 0) switchToOrbitSection(idx); } },
+      { id: 'sec8', icon: '🍲', title: '8. Nutritional History & 24h Diet Recall', keys: 'diet nutrition rda icmr kcal protein food', run: () => { const idx = getAllMainSections().findIndex(s => s.textContent.includes('8. Nutritional')); if (idx >= 0) switchToOrbitSection(idx); } },
+      { id: 'sec9', icon: '💉', title: '9. Immunization History (NIS / IAP)', keys: 'vaccine immunization nis iap bcg', run: () => { const idx = getAllMainSections().findIndex(s => s.textContent.includes('9. Immunization')); if (idx >= 0) switchToOrbitSection(idx); } },
+      { id: 'sec13', icon: '💓', title: '13. General Physical Exam & Vitals', keys: 'gpe vitals pulse bp piccle pallor', run: () => { const idx = getAllMainSections().findIndex(s => s.textContent.includes('13. General')); if (idx >= 0) switchToOrbitSection(idx); } },
+      { id: 'sec14', icon: '🫁', title: '14. Systemic Examination', keys: 'systemic abdomen cns respiratory cvs murmur', run: () => { const idx = getAllMainSections().findIndex(s => s.textContent.includes('14. Systemic')); if (idx >= 0) switchToOrbitSection(idx); } },
+      { id: 'set', icon: '⚙️', title: 'Settings & Privacy Lock', keys: 'settings theme dark light privacy', run: () => toggleSettingsModal() },
+      { id: 'sto', icon: '🗄️', title: 'Storage & Google Sheet', keys: 'storage saved cases google sheet csv', run: () => openStorageModal() },
+      { id: 'cod', icon: '⌨️', title: 'Keyboard Shortcuts (codes)', keys: 'codes shortcuts keys', run: () => openShortcutsModal() }
+    ];
+
+    function runPedsFindCmd(id) {
+      clearCaseSearch();
+      document.getElementById('headerCaseSearch')?.blur();
+      PEDS_FIND_COMMANDS.find(c => c.id === id)?.run();
+    }
 
     function handleCaseSearch(query) {
       const q = query.trim().toLowerCase();
       const dropdown = document.getElementById('searchResultsDropdown');
-      if (q === 'codes') {
-        clearCaseSearch();
-        document.getElementById('headerCaseSearch')?.blur();
-        openShortcutsModal();
-        return;
-      }
+      if (q === 'codes') { clearCaseSearch(); openShortcutsModal(); return; }
+      if (q === 'tutorial') { clearCaseSearch(); openPedsTutorial(0); return; }
       document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
-      const matches = getStoredCases().filter(c => c.name.toLowerCase().includes(q) || c.chiefComplaints.toLowerCase().includes(q));
-      dropdown.innerHTML = matches.map(c => `<div onclick="loadCaseById('${c.id}')" class="px-4 py-2 hover:bg-blue-50 dark:hover:bg-slate-700 cursor-pointer font-bold text-xs">${c.name} — ${c.chiefComplaints}</div>`).join('');
+
+      const cmds = PEDS_FIND_COMMANDS.filter(c => !q || c.title.toLowerCase().includes(q) || c.keys.includes(q));
+      const matches = q ? getStoredCases().filter(c => c.name.toLowerCase().includes(q) || c.chiefComplaints.toLowerCase().includes(q)) : [];
+      let html = cmds.slice(0, 6).map(c => `<div onclick="runPedsFindCmd('${c.id}')" class="px-4 py-2 hover:bg-blue-50 dark:hover:bg-slate-700 cursor-pointer flex items-center gap-2 font-bold text-xs"><span>${c.icon}</span><span>${c.title}</span></div>`).join('');
+      if (matches.length) {
+        html += `<div class="px-3 py-1 text-[10px] font-bold uppercase text-slate-400 border-t">Saved Patient Cases</div>` +
+          matches.map(c => `<div onclick="loadCaseById('${c.id}')" class="px-4 py-2 hover:bg-blue-50 dark:hover:bg-slate-700 cursor-pointer font-bold text-xs">${c.name} — <span class="font-normal text-slate-500">${c.chiefComplaints}</span></div>`).join('');
+      }
+      dropdown.innerHTML = html || `<div class="px-4 py-3 text-xs text-slate-400">No match found.</div>`;
       dropdown.classList.toggle('hidden', !q);
+    }
+
+    function selectFirstMatchedCaseFromSearch() {
+      const q = (document.getElementById('headerCaseSearch')?.value || '').trim().toLowerCase();
+      if (!q) return;
+      const cmd = PEDS_FIND_COMMANDS.find(c => c.title.toLowerCase().includes(q) || c.keys.includes(q));
+      if (cmd) { runPedsFindCmd(cmd.id); return; }
+      const caseHit = getStoredCases().find(c => c.name.toLowerCase().includes(q) || c.chiefComplaints.toLowerCase().includes(q));
+      if (caseHit) loadCaseById(caseHit.id);
     }
     function clearCaseSearch() { document.getElementById('headerCaseSearch').value = ''; document.getElementById('searchResultsDropdown').classList.add('hidden'); document.getElementById('clearSearchBtn')?.classList.add('hidden'); }
        
@@ -3569,7 +4382,39 @@ function injectPrivacySettingsUI() {
       }
     }
 
+function clearFieldMissingError(el) {
+      if (el) el.classList.remove('field-missing-error');
+    }
+
+    function validateMandatoryPedsFields() {
+      const required = [
+        { id: 'ptName', label: "Child's Name", sec: 0 },
+        { id: 'ptAge', label: 'Exact Age', sec: 0 },
+        { id: 'chiefComplaints', label: 'Chief Complaints', sec: 1 }
+      ];
+      const missing = [];
+      let firstMissing = null;
+      required.forEach(item => {
+        const el = document.getElementById(item.id);
+        if (!el || !el.value.trim()) {
+          missing.push(item);
+          if (el) el.classList.add('field-missing-error');
+          if (!firstMissing) firstMissing = item;
+        } else {
+          el.classList.remove('field-missing-error');
+        }
+      });
+      if (missing.length > 0) {
+        switchToOrbitSection(firstMissing.sec);
+        setTimeout(() => document.getElementById(firstMissing.id)?.focus(), 120);
+        showStatusToast('⚠️ Please fill mandatory (*) fields: ' + missing.map(m => m.label).join(', '));
+        return false;
+      }
+      return true;
+    }
+
     async function triggerFinalGenerateAndPopup() {
+      if (!validateMandatoryPedsFields()) return;
       generateHistoryParagraphs(false);
       const caseRecord = saveCurrentCaseToStorage(false);
       document.getElementById('summaryPopupModal').classList.remove('hidden');
@@ -3584,16 +4429,197 @@ function injectPrivacySettingsUI() {
       document.getElementById('outputParagraphs').value = `DEMOGRAPHICS: ${name}, ${age}.\nCHIEF COMPLAINTS: ${cc}.\nPRESENT ILLNESS: Standard course.\nEXAMINATION: Vitals stable.`;
     }
 
-    function copySummary() { navigator.clipboard.writeText(document.getElementById('outputParagraphs').value); alert('Copied!'); }
-    function shareWhatsApp() { window.open('https://wa.me/?text=' + encodeURIComponent(document.getElementById('outputParagraphs').value), '_blank'); }
+    function copySummary() {
+      navigator.clipboard.writeText(document.getElementById('outputParagraphs').value);
+      showStatusToast('📋 Case presentation copied!');
+    }
+       function shareWhatsApp() { window.open('https://wa.me/?text=' + encodeURIComponent(document.getElementById('outputParagraphs').value), '_blank'); }
+
+const FALLBACK_GEMINI_MODELS = [
+      { id: 'gemini-4-hydrogen', label: '✨ Gemini 4 Hydrogen (Recommended — Free & Paid)' },
+      { id: 'gemini-4-carbon', label: '🚀 Gemini 4 Carbon (Flagship Reasoning — Paid)' },
+      { id: 'gemini-4-neon', label: '🔮 Gemini 4 Neon (Fast Pro Reasoning — Paid)' },
+      { id: 'gemini-3.8-flash', label: '💨 Gemini 3.8 Flash (Fast Stable)' },
+      { id: 'gemini-2.5-flash', label: '⚡ Gemini 2.5 Flash (Stable Fallback)' }
+    ];
+
+    function getPreferredModel() {
+      return localStorage.getItem('peds_preferred_model_v1') || 'gemini-4-hydrogen';
+    }
+    function saveUserPreferredModel(modelId) {
+      localStorage.setItem('peds_preferred_model_v1', modelId);
+      showStatusToast(`🧠 AI Model set to ${modelId}`);
+    }
+
+    function populateGeminiModelDropdown(modelsList = null) {
+      let list = modelsList;
+      if (!list) {
+        try { list = JSON.parse(localStorage.getItem('peds_live_gemini_models_v1') || '[]'); } catch { list = []; }
+      }
+      if (!Array.isArray(list) || !list.length) list = FALLBACK_GEMINI_MODELS;
+      const sel = document.getElementById('userGeminiModelSelect');
+      if (!sel) return;
+      const desired = getPreferredModel();
+      sel.innerHTML = list.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}</option>`).join('');
+      if (desired && !list.some(m => m.id === desired)) {
+        const opt = document.createElement('option'); opt.value = desired; opt.textContent = desired; sel.appendChild(opt);
+      }
+      sel.value = desired || list[0].id;
+    }
+
+    async function refreshLiveGeminiModelsFromApi(showToast = false) {
+      populateGeminiModelDropdown();
+      if (!activeSessionKey) {
+        if (showToast) showStatusToast('🔑 Link your Gemini API key first to load live models.');
+        return;
+      }
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(activeSessionKey)}&pageSize=100`);
+        if (!res.ok) throw new Error('Fetch failed');
+        const data = await res.json();
+        const live = (data?.models || [])
+          .filter(m => {
+            const id = String(m?.name || '').replace(/^models\//, '');
+            const methods = Array.isArray(m?.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+            return methods.includes('generateContent') && /^gemini-/i.test(id) && !/(tts|live|image|embedding|audio|aqa|1\.0|1\.5|2\.0)/i.test(id);
+          })
+          .map(m => {
+            const id = String(m.name).replace(/^models\//, '');
+            return { id, label: `${(m.displayName || id).trim()} (${id})` };
+          });
+        if (live.length > 0) {
+          localStorage.setItem('peds_live_gemini_models_v1', JSON.stringify(live));
+          populateGeminiModelDropdown(live);
+          const hint = document.getElementById('liveGeminiModelsHint');
+          if (hint) hint.textContent = `✅ Synced ${live.length} live models from Google Gemini.`;
+          if (showToast) showStatusToast(`✅ Synced ${live.length} live Google Gemini models!`);
+        }
+      } catch (err) {
+        if (showToast) showStatusToast('⚠️ Using built-in Gemini models.');
+      }
+    }
+
+    // Language & Multi-Voice TTS Engine (1-Click Test, 2-Click Select, YouTube Speed Slider)
+    let activeTtsBtn = null, activeTtsToken = 0, lastVoiceClickId = '', lastVoiceClickMs = 0, testingVoiceId = '';
+
+    function getPreferredChatLanguage() { return localStorage.getItem('peds_chat_lang_v1') || 'AUTO_MATCH'; }
+    function saveUserPreferredChatLanguage(val) {
+      localStorage.setItem('peds_chat_lang_v1', val);
+      showStatusToast(`🌐 Output language updated`);
+    }
+    function getPedsTtsSpeed() {
+      const s = parseFloat(localStorage.getItem('peds_tts_speed_v1'));
+      return Number.isFinite(s) ? Math.min(2, Math.max(0.25, s)) : 0.75;
+    }
+    function saveUserTtsSpeed(val, announce = true) {
+      const n = parseFloat(Math.min(2, Math.max(0.25, parseFloat(val) || 0.75)).toFixed(2));
+      localStorage.setItem('peds_tts_speed_v1', String(n));
+      const sl = document.getElementById('userTtsSpeedSlider'); if (sl) sl.value = String(n);
+      const lbl = document.getElementById('settingsTtsSpeedValue'); if (lbl) lbl.textContent = `${n}x`;
+      if (announce) { stopPedsAudioReadout(); showStatusToast(`🔊 Audio speed set to ${n}x`); }
+    }
+    function syncPedsSettingsSelectors() {
+      const l = document.getElementById('userChatLanguageSelect'); if (l) l.value = getPreferredChatLanguage();
+      saveUserTtsSpeed(getPedsTtsSpeed(), false);
+      populateGeminiModelDropdown();
+    }
+    function getPreferredVoiceId() { return localStorage.getItem('peds_tts_voice_v1') || 'AUTO_SMART'; }
+    function saveUserPreferredVoice(id) {
+      testingVoiceId = '';
+      localStorage.setItem('peds_tts_voice_v1', id);
+      stopPedsAudioReadout();
+      populateTtsVoiceSelectors();
+      showStatusToast('✅ Audio voice selected!');
+    }
+    function handleVoiceModelRowClick(voiceId) {
+      const now = Date.now();
+      if (lastVoiceClickId === voiceId && (now - lastVoiceClickMs) < 480) {
+        lastVoiceClickId = ''; lastVoiceClickMs = 0;
+        saveUserPreferredVoice(voiceId);
+      } else {
+        lastVoiceClickId = voiceId; lastVoiceClickMs = now;
+        stopPedsAudioReadout();
+        if (!('speechSynthesis' in window)) return;
+        testingVoiceId = voiceId;
+        populateTtsVoiceSelectors();
+        const u = new SpeechSynthesisUtterance('Pediatric clinical summary voice preview. Double click to select.');
+        const v = pickVoiceById(voiceId);
+        if (v) u.voice = v;
+        u.rate = getPedsTtsSpeed();
+        u.onend = u.onerror = () => { testingVoiceId = ''; populateTtsVoiceSelectors(); };
+        window.speechSynthesis.speak(u);
+      }
+    }
+    function pickVoiceById(pref) {
+      const voices = window.speechSynthesis?.getVoices() || [];
+      if (pref.startsWith('VOICE::')) {
+        const hit = voices.find(v => (v.voiceURI || v.name) === pref.slice(7));
+        if (hit) return hit;
+      }
+      return voices.find(v => /^en-IN/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang)) || voices[0] || null;
+    }
+    function populateTtsVoiceSelectors() {
+      if (!('speechSynthesis' in window)) return;
+      const box = document.getElementById('userTtsVoiceList');
+      if (!box) return;
+      const saved = getPreferredVoiceId();
+      const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^(en|hi|or|bn)/i.test(v.lang)).slice(0, 15);
+      const items = [
+        { value: 'AUTO_SMART', label: '✨ Auto Smart Voice (en-IN)' },
+        ...voices.map(v => ({ value: 'VOICE::' + (v.voiceURI || v.name), label: `${v.name.replace(/Microsoft |Google |Online \(Natural\) /gi, '').trim()} (${v.lang})` }))
+      ];
+      box.innerHTML = items.map(item => {
+        const sel = item.value === saved, tst = item.value === testingVoiceId;
+        return `<button type="button" onclick="handleVoiceModelRowClick('${escapeHtml(item.value).replace(/'/g, "\\'")}')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 ${sel ? 'bg-blue-600 text-white font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'}">
+          <span class="truncate">${escapeHtml(item.label)}</span>
+          <span class="text-[10px] shrink-0 font-clinical-mono">${tst ? '🔊 Testing...' : (sel ? '✓ Selected' : '🔊 Test')}</span>
+        </button>`;
+      }).join('');
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = populateTtsVoiceSelectors;
+
+    function stopPedsAudioReadout() {
+      activeTtsToken++;
+      if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      if (activeTtsBtn) { activeTtsBtn.textContent = '🔊 Listen'; activeTtsBtn = null; }
+    }
+    function toggleCaseAudioReadout(rawText, btnEl) {
+      if (!('speechSynthesis' in window)) { showStatusToast('⚠️ Audio not supported in this browser.'); return; }
+      if (activeTtsBtn === btnEl && window.speechSynthesis.speaking) { stopPedsAudioReadout(); return; }
+      stopPedsAudioReadout();
+      const clean = String(rawText || '').replace(/[#*_`]/g, '').replace(/\n+/g, '. ').trim();
+      if (!clean) return;
+      const chunks = clean.match(/[^.!?]+[.!?]*/g) || [clean];
+      const token = ++activeTtsToken;
+      const voice = pickVoiceById(getPreferredVoiceId());
+      const rate = getPedsTtsSpeed();
+      activeTtsBtn = btnEl;
+      btnEl.textContent = '⏹ Stop';
+      chunks.forEach((chunk, i) => {
+        const u = new SpeechSynthesisUtterance(chunk.trim());
+        if (voice) u.voice = voice;
+        u.rate = rate;
+        if (i === chunks.length - 1) u.onend = () => { if (token === activeTtsToken) stopPedsAudioReadout(); };
+        u.onerror = () => { if (token === activeTtsToken) stopPedsAudioReadout(); };
+        window.speechSynthesis.speak(u);
+      });
+    }
 
     async function callGeminiAPI(promptText) {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeSessionKey}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
-      });
-      const data = await res.json();
-      return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const chain = [getPreferredModel(), 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-2.5-flash']
+        .filter((v, i, a) => v && a.indexOf(v) === i);
+      for (const model of chain) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(activeSessionKey)}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+          });
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (res.ok && txt) return txt;
+        } catch (e) {}
+      }
+      return '';
     }
 
     async function polishWithGemini() {
@@ -3601,14 +4627,417 @@ function injectPrivacySettingsUI() {
       try {
         if (!document.getElementById('outputParagraphs').value.trim()) generateHistoryParagraphs(false);
         btn.disabled = true;
-        const reply = await callGeminiAPI(`Rewrite this pediatric history into a formal clinical case presentation with top 3 differential diagnoses:\n\n${document.getElementById('outputParagraphs').value}`);
-        if (reply) document.getElementById('outputParagraphs').value = reply;
+        const lang = getPreferredChatLanguage();
+        const langLine = lang !== 'AUTO_MATCH' ? `Write the response in ${lang}. ` : '';
+        const reply = await callGeminiAPI(`${langLine}Rewrite this pediatric history into a formal clinical case presentation with top 3 differential diagnoses:\n\n${document.getElementById('outputParagraphs').value}`);
+        if (reply) {
+          document.getElementById('outputParagraphs').value = reply;
+          showStatusToast('✨ Case presentation polished with AI!');
+        }
       } catch (err) {} finally { btn.disabled = false; }
     }
 
+// ========================================================================
+    // FULL-SCREEN GEMINI MULTI-CHAT ENGINE (PIN, RENAME, DELETE & PATIENT SCOPE)
+    // ========================================================================
+    let pedsChatSessions = [], pedsChatsLoadedUid = null, activePedsChatId = null, pedsChatHistory = [], isPedsChatBusy = false;
+
+    function getPedsChatsStorageKey() {
+      return `peds_clinical_chats_v2_${normalizeEmail(currentGoogleUser?.email || 'guest')}`;
+    }
+    function getActivePatientScope() {
+      const raw = (document.getElementById('ptName')?.value || '').trim();
+      const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      return { key: slug ? `pt_${slug}` : 'pt_general', label: raw || 'Active Case' };
+    }
+    function getScopedPedsChatSessions() {
+      const scope = getActivePatientScope();
+      return pedsChatSessions.filter(s => (s.patientKey || 'pt_general') === scope.key);
+    }
+
+    function togglePedsChatMode(forceOpen = null) {
+      const open = typeof forceOpen === 'boolean' ? forceOpen : !document.body.classList.contains('peds-chat-mode');
+      document.body.classList.toggle('peds-chat-mode', open);
+      const lbl = document.getElementById('headerChatToggleLabel');
+      if (lbl) lbl.textContent = open ? 'Case Sheet' : 'AI Chat';
+      if (open) {
+        refreshPedsChatHeader();
+        syncChatAudioControls();
+        if (pedsChatsLoadedUid !== (currentGoogleUser?.uid || 'guest')) loadPedsChatSessions();
+        else switchPedsChatToCurrentPatient();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => document.getElementById('pedsChatInput')?.focus(), 100);
+      } else {
+        stopPedsAudioReadout();
+      }
+    }
+
+    function togglePedsChatSidebar(forceMobile = null) {
+      const ws = document.getElementById('pedsChatWorkspace');
+      if (!ws) return;
+      if (window.innerWidth < 1024) {
+        if (typeof forceMobile === 'boolean') ws.classList.toggle('chat-sidebar-mobile-open', forceMobile);
+        else ws.classList.toggle('chat-sidebar-mobile-open');
+      } else {
+        ws.classList.toggle('chat-sidebar-collapsed');
+      }
+    }
+
+    function refreshPedsChatHeader() {
+      const scope = getActivePatientScope();
+      const age = (document.getElementById('ptAge')?.value || '').trim();
+      const cc = (document.getElementById('chiefComplaints')?.value || '').trim();
+      const badge = document.getElementById('pedsChatContextBadge');
+      if (badge) badge.textContent = `${scope.label}${age ? ' • ' + age : ''}${cc ? ' • ' + cc.slice(0, 48) : ''}`;
+      const scopeTxt = document.getElementById('pedsChatScopeText');
+      if (scopeTxt) scopeTxt.textContent = `👶 ${scope.label}`;
+    }
+
+    function savePedsChatSessionsLocal() {
+      try { localStorage.setItem(getPedsChatsStorageKey(), JSON.stringify(pedsChatSessions.slice(0, 100))); } catch (e) {}
+    }
+
+    async function syncSinglePedsChatToCloud(sessionObj) {
+      if (!currentGoogleUser?.uid || !sessionObj?.id) return;
+      try {
+        await db.collection('peds_user_cases').doc(currentGoogleUser.uid).collection('clinical_chats').doc(sessionObj.id).set({
+          id: sessionObj.id, title: sessionObj.title, pinned: Boolean(sessionObj.pinned),
+          patientKey: sessionObj.patientKey || 'pt_general', patientName: sessionObj.patientName || '',
+          updatedAt: sessionObj.updatedAt, messages: sessionObj.messages.slice(-40)
+        }, { merge: true });
+      } catch (e) {}
+    }
+
+    async function deleteSinglePedsChatFromCloud(chatId) {
+      if (!currentGoogleUser?.uid || !chatId) return;
+      try { await db.collection('peds_user_cases').doc(currentGoogleUser.uid).collection('clinical_chats').doc(chatId).delete(); } catch (e) {}
+    }
+
+    async function loadPedsChatSessions() {
+      let localList = [];
+      try { localList = JSON.parse(localStorage.getItem(getPedsChatsStorageKey()) || '[]'); if (!Array.isArray(localList)) localList = []; } catch { localList = []; }
+      pedsChatSessions = localList;
+      if (currentGoogleUser?.uid) {
+        try {
+          const snap = await db.collection('peds_user_cases').doc(currentGoogleUser.uid).collection('clinical_chats').orderBy('updatedAt', 'desc').limit(100).get();
+          if (!snap.empty) {
+            const map = new Map();
+            localList.forEach(s => { if (s?.id) map.set(s.id, s); });
+            snap.forEach(doc => {
+              const d = doc.data();
+              if (d?.id && (!map.has(d.id) || (d.updatedAt || 0) >= (map.get(d.id).updatedAt || 0))) map.set(d.id, d);
+            });
+            pedsChatSessions = Array.from(map.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            savePedsChatSessionsLocal();
+          }
+        } catch (e) {}
+      }
+      pedsChatsLoadedUid = currentGoogleUser?.uid || 'guest';
+      switchPedsChatToCurrentPatient();
+    }
+
+    function switchPedsChatToCurrentPatient() {
+      refreshPedsChatHeader();
+      renderPedsChatSidebar();
+      const scoped = getScopedPedsChatSessions();
+      if (activePedsChatId && scoped.some(s => s.id === activePedsChatId)) selectPedsChatSession(activePedsChatId, false);
+      else if (scoped.length > 0) selectPedsChatSession(scoped[0].id, false);
+      else startNewPedsChatSession(false);
+    }
+
+    function closeAllPedsChatMenus() {
+      document.querySelectorAll('.peds-chat-item-menu').forEach(m => m.classList.add('hidden'));
+    }
+
+    function togglePedsChatMenu(chatId, event) {
+      if (event) event.stopPropagation();
+      const el = document.getElementById('pedsChatMenu_' + chatId);
+      if (!el) return;
+      const wasHidden = el.classList.contains('hidden');
+      closeAllPedsChatMenus();
+      if (wasHidden) el.classList.remove('hidden');
+    }
+
+    function renderPedsChatSidebar() {
+      const listEl = document.getElementById('pedsChatSidebarList');
+      const countEl = document.getElementById('pedsChatCountBadge');
+      const q = (document.getElementById('pedsChatSearchInput')?.value || '').trim().toLowerCase();
+      const scoped = getScopedPedsChatSessions();
+      if (countEl) countEl.textContent = String(scoped.length);
+      if (!listEl) return;
+
+      const filtered = scoped.filter(s => !q || (s.title || '').toLowerCase().includes(q) || (s.messages || []).some(m => (m.text || '').toLowerCase().includes(q)));
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="text-center text-[11px] text-slate-400 py-8 px-3">${q ? 'No matching chats.' : 'No chats saved for this patient yet.'}</div>`;
+        return;
+      }
+      const sorted = [...filtered].sort((a, b) => (Boolean(a.pinned) !== Boolean(b.pinned) ? (a.pinned ? -1 : 1) : (b.updatedAt || 0) - (a.updatedAt || 0)));
+      listEl.innerHTML = sorted.map(s => {
+        const safeId = escapeHtml(s.id);
+        const dateStr = s.updatedAt ? new Date(s.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
+        return `<div onclick="selectPedsChatSession('${safeId}')" class="chat-sidebar-item ${s.id === activePedsChatId ? 'chat-item-active' : ''} relative cursor-pointer flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl border border-transparent hover:bg-slate-200/70 dark:hover:bg-slate-800/80 text-xs">
+          <div class="min-w-0 flex-1">
+            <div class="font-semibold text-slate-800 dark:text-slate-100 truncate">${s.pinned ? '📌 ' : ''}${escapeHtml(s.title || 'New Chat')}</div>
+            <div class="text-[10px] text-slate-400 font-clinical-mono">${dateStr} • ${Math.floor((s.messages?.length || 0) / 2)} Qs</div>
+          </div>
+          <div class="relative shrink-0">
+            <button type="button" onclick="togglePedsChatMenu('${safeId}', event)" class="p-1.5 rounded-full hover:bg-slate-300/70 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 font-bold leading-none">⋮</button>
+            <div id="pedsChatMenu_${safeId}" class="peds-chat-item-menu hidden absolute right-0 top-7 w-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-1 z-30 space-y-0.5 text-xs">
+              <button type="button" onclick="togglePinPedsChat('${safeId}', event)" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">${s.pinned ? '📌 Unpin' : '📌 Pin'}</button>
+              <button type="button" onclick="renamePedsChat('${safeId}', event)" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✎ Rename</button>
+              <button type="button" onclick="deletePedsChat('${safeId}', event)" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950 text-rose-600 dark:text-rose-400">🗑️ Delete</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function togglePinPedsChat(chatId, event) {
+      if (event) event.stopPropagation();
+      closeAllPedsChatMenus();
+      const s = pedsChatSessions.find(x => x.id === chatId);
+      if (!s) return;
+      s.pinned = !Boolean(s.pinned);
+      savePedsChatSessionsLocal(); syncSinglePedsChatToCloud(s); renderPedsChatSidebar();
+      showStatusToast(s.pinned ? '📌 Chat pinned to top' : 'Chat unpinned');
+    }
+
+    function renamePedsChat(chatId, event) {
+      if (event) event.stopPropagation();
+      closeAllPedsChatMenus();
+      const s = pedsChatSessions.find(x => x.id === chatId);
+      if (!s) return;
+      const next = prompt('Rename this chat:', s.title || 'New Chat');
+      if (!next || !next.trim()) return;
+      s.title = next.trim().slice(0, 60);
+      savePedsChatSessionsLocal(); syncSinglePedsChatToCloud(s); renderPedsChatSidebar();
+    }
+
+    function deletePedsChat(chatId, event) {
+      if (event) event.stopPropagation();
+      closeAllPedsChatMenus();
+      if (!confirm('Delete this chat from history?')) return;
+      pedsChatSessions = pedsChatSessions.filter(s => s.id !== chatId);
+      savePedsChatSessionsLocal(); deleteSinglePedsChatFromCloud(chatId);
+      if (activePedsChatId === chatId) switchPedsChatToCurrentPatient();
+      else renderPedsChatSidebar();
+    }
+
+    function startNewPedsChatSession(closeMobile = true) {
+      stopPedsAudioReadout();
+      activePedsChatId = null; pedsChatHistory = [];
+      const box = document.getElementById('pedsChatMessages');
+      if (box) box.querySelectorAll('.peds-chat-row').forEach(el => el.remove());
+      document.getElementById('pedsChatEmptyState')?.classList.remove('hidden');
+      renderPedsChatSidebar();
+      if (closeMobile) togglePedsChatSidebar(false);
+    }
+
+    function selectPedsChatSession(chatId, closeMobile = true) {
+      const s = pedsChatSessions.find(x => x.id === chatId);
+      if (!s) return;
+      stopPedsAudioReadout();
+      activePedsChatId = s.id;
+      pedsChatHistory = (s.messages || []).map(m => ({ role: m.role, text: m.text }));
+      const box = document.getElementById('pedsChatMessages');
+      if (box) box.querySelectorAll('.peds-chat-row').forEach(el => el.remove());
+      if (!pedsChatHistory.length) document.getElementById('pedsChatEmptyState')?.classList.remove('hidden');
+      else pedsChatHistory.forEach(t => appendPedsChatBubble(t.role === 'user' ? 'user' : 'ai', t.text, false));
+      renderPedsChatSidebar();
+      if (closeMobile) togglePedsChatSidebar(false);
+    }
+
+    function formatPedsReplyHtml(rawText) {
+      return escapeHtml(rawText || '').split(/\r?\n/).map(raw => {
+        const line = raw.trim();
+        if (!line) return '<div class="h-1.5"></div>';
+        const fmt = line.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        if (/^#{1,3}\s+/.test(line)) return `<div class="font-sans font-extrabold text-xs uppercase tracking-wider text-blue-600 dark:text-blue-400 mt-2.5 mb-1">${fmt.replace(/^#{1,3}\s+/, '')}</div>`;
+        if (/^[\*\-•]\s+/.test(line)) return `<div class="flex items-start gap-2 my-1"><span class="text-blue-500 font-bold shrink-0">•</span><span>${fmt.replace(/^[\*\-•]\s+/, '')}</span></div>`;
+        return `<div class="my-1">${fmt}</div>`;
+      }).join('');
+    }
+
+    function renderPedsAiBubble(bubble, rawText, isErr = false, retryQ = '') {
+      bubble.innerHTML = '';
+      if (!isErr && rawText && !rawText.startsWith('⚠️')) {
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-200/70 dark:border-slate-700/70';
+        top.innerHTML = `<span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">✨ Pediatric AI</span>`;
+        const listenBtn = document.createElement('button');
+        listenBtn.type = 'button';
+        listenBtn.className = 'text-[11px] font-semibold text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-slate-800 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-slate-600';
+        listenBtn.textContent = '🔊 Listen';
+        listenBtn.onclick = () => toggleCaseAudioReadout(rawText, listenBtn);
+        top.appendChild(listenBtn);
+        bubble.appendChild(top);
+      }
+      const body = document.createElement('div');
+      body.innerHTML = formatPedsReplyHtml(rawText);
+      bubble.appendChild(body);
+
+      if (isErr && retryQ) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mt-2 chrome-pill-btn bg-blue-600 text-white text-xs px-3 py-1';
+        btn.textContent = '🔄 Retry';
+        btn.onclick = () => askQuickPedsPrompt(retryQ);
+        bubble.appendChild(btn);
+      } else if (!isErr) {
+        const foot = document.createElement('div');
+        foot.className = 'mt-2 pt-2 border-t border-slate-200/80 dark:border-slate-700/80 flex justify-end gap-2';
+        const cp = document.createElement('button');
+        cp.type = 'button'; cp.className = 'text-[11px] font-semibold text-slate-500 hover:text-blue-600 px-2 py-0.5'; cp.textContent = '📋 Copy';
+        cp.onclick = () => { navigator.clipboard?.writeText(rawText); showStatusToast('📋 Copied reply!'); };
+        const wa = document.createElement('button');
+        wa.type = 'button'; wa.className = 'text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 px-2 py-0.5'; wa.textContent = '📲 Share';
+        wa.onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(rawText), '_blank');
+        foot.appendChild(cp); foot.appendChild(wa);
+        bubble.appendChild(foot);
+      }
+    }
+
+    function appendPedsChatBubble(role, text, isThinking = false) {
+      document.getElementById('pedsChatEmptyState')?.classList.add('hidden');
+      const box = document.getElementById('pedsChatMessages');
+      if (!box) return null;
+      const row = document.createElement('div');
+      row.className = `peds-chat-row flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+      const bubble = document.createElement('div');
+      if (role === 'user') {
+        bubble.className = 'chat-msg-user max-w-[85%] sm:max-w-[75%] px-4 py-2.5 text-sm shadow-sm leading-relaxed';
+        bubble.textContent = text;
+      } else {
+        bubble.className = 'chat-msg-ai max-w-[92%] sm:max-w-[85%] px-4 py-3 text-sm shadow-xs leading-relaxed';
+        if (isThinking) bubble.innerHTML = `<span class="text-xs text-blue-600 dark:text-blue-400 animate-pulse font-semibold">${escapeHtml(text)}</span>`;
+        else renderPedsAiBubble(bubble, text);
+      }
+      row.appendChild(bubble); box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+      return bubble;
+    }
+
+    function buildCompletePedsCaseContext() {
+      const snap = collectFormSnapshot();
+      const dangers = Array.from(document.querySelectorAll('.danger-sign:checked')).map(c => c.value);
+      const redFlags = Array.from(document.querySelectorAll('.dev-redflag:checked')).map(c => c.value);
+      const lang = getPreferredChatLanguage();
+      const langRule = lang !== 'AUTO_MATCH' ? `Always reply in ${lang}.` : 'Reply in the same language the user writes in (English, Hinglish, or regional).';
+      return `You are a sharp, exam-oriented Pediatric bedside & viva mentor (ICMR-NIN 2020, WHO MGRS, IAP/NIS, SSIMS clinical examination).\n${langRule}\nUse concise bullet points and clinical precision.\n\n` +
+        `=== ACTIVE PEDIATRIC CASE ===\n` +
+        `Patient: ${snap.ptName || 'Unnamed'} | Age: ${snap.ptAge || '--'} (${snap.ptAgeMonths || '--'} mo) | Sex: ${snap.ptSex || '--'} | Informant: ${snap.ptInformant || '--'}\n` +
+        `Red-Flag Triage Signs: ${dangers.length ? dangers.join(', ') : 'None'}\n` +
+        `Chief Complaints: ${snap.chiefComplaints || '--'} | Onset: ${snap.hpiOnset || '--'} | Narrative: ${snap.hpiNarrative || '--'}\n` +
+        `PCM Dose Check: ${snap.pcmVerdict || '--'} | Birth/Corrected Age: Gest ${snap.gestWeeks || '--'}w, BW ${snap.birthWt || '--'} kg, Corrected: ${snap.correctedAgeOutput || '--'}\n` +
+        `Anthropometry & Fluids: Wt ${snap.ptWeight || '--'} kg, Ht ${snap.ptHeight || '--'} cm, HC ${snap.ptHC || '--'} cm, MUAC ${snap.ptMUAC || '--'} cm | MPH: ${snap.mphOutput || '--'} | Fluids: ${snap.fluidOutput || '--'}\n` +
+        `Development: DQ ${snap.dqResult || '--'} | Summary: ${snap.devSummary || '--'} | Red Flags: ${redFlags.length ? redFlags.join(', ') : 'None'}\n` +
+        `Nutrition: ${snap.nutriEarly || '--'} | Actual: ${snap.actualKcal || '--'} kcal, ${snap.actualProt || '--'} g prot | Deficit: ${snap.deficitOutput || '--'}\n` +
+        `Immunization: ${snap.immStatus || '--'}\n` +
+        `Vitals & GPE: Temp ${snap.vitalTemp || '--'}, HR ${snap.vitalHR || '--'}, RR ${snap.vitalRR || '--'} (${snap.tachypneaAlert || '--'}), BP ${snap.vitalBP || '--'}, SpO2 ${snap.vitalSpo2 || '--'} | Pallor: ${snap.gpePallorDetail || '--'} | Icterus: ${snap.gpeIcterusDetail || '--'}\n` +
+        `Systemic Exam: Abd (${snap.abdSuperficial || '--'}; Liver: ${snap.abdLiver || '--'}; Spleen: ${snap.abdSpleen || '--'}) | CNS (${snap.cnsHmf || '--'}; Motor: ${snap.cnsMotor || '--'}) | Resp (${snap.respAuscult || '--'}) | CVS (${snap.cvsAuscult || '--'})`;
+    }
+
+    async function fetchPedsChatGemini(payload) {
+      const chain = [getPreferredModel(), 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-2.5-flash'].filter((v, i, a) => v && a.indexOf(v) === i);
+      let lastErr = 'Check your Gemini API key in Vault.';
+      for (const model of chain) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(activeSessionKey)}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n').trim();
+          if (res.ok && txt) return { text: txt, error: '' };
+          lastErr = data?.error?.message || `HTTP ${res.status}`;
+        } catch (e) { lastErr = e.message || String(e); }
+      }
+      return { text: '', error: lastErr };
+    }
+
+    function askQuickPedsPrompt(q) {
+      const inp = document.getElementById('pedsChatInput');
+      if (inp) inp.value = q;
+      sendPedsChatMessage();
+    }
+
+    async function sendPedsChatMessage() {
+      if (isPedsChatBusy) return;
+      const inp = document.getElementById('pedsChatInput');
+      const btn = document.getElementById('pedsChatSendBtn');
+      const q = (inp?.value || '').trim();
+      if (!q) return;
+      if (!activeSessionKey) {
+        appendPedsChatBubble('ai', '⚠️ Please link your Gemini API key in **Settings → Open Vault** first.');
+        return;
+      }
+      inp.value = ''; inp.style.height = 'auto';
+      appendPedsChatBubble('user', q);
+      const thinking = appendPedsChatBubble('ai', '✨ Reviewing pediatric case sheet & clinical guidelines...', true);
+      isPedsChatBusy = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        const contents = [...pedsChatHistory.slice(-8).map(t => ({ role: t.role, parts: [{ text: t.text }] })), { role: 'user', parts: [{ text: q }] }];
+        const res = await fetchPedsChatGemini({ system_instruction: { parts: [{ text: buildCompletePedsCaseContext() }] }, contents });
+        const reply = res.text || `⚠️ Gemini API Error: ${res.error}`;
+        if (thinking) renderPedsAiBubble(thinking, reply, !res.text, !res.text ? q : '');
+        if (res.text) {
+          pedsChatHistory.push({ role: 'user', text: q }, { role: 'model', text: reply });
+          const scope = getActivePatientScope();
+          let s = pedsChatSessions.find(x => x.id === activePedsChatId && (x.patientKey || 'pt_general') === scope.key);
+          if (!s) {
+            s = { id: 'pchat_' + Date.now(), title: q.slice(0, 44) + (q.length > 44 ? '…' : ''), pinned: false, patientKey: scope.key, patientName: scope.label, updatedAt: Date.now(), messages: [] };
+            pedsChatSessions.unshift(s); activePedsChatId = s.id;
+          }
+          s.messages.push({ role: 'user', text: q }, { role: 'model', text: reply });
+          s.updatedAt = Date.now();
+          savePedsChatSessionsLocal(); syncSinglePedsChatToCloud(s); renderPedsChatSidebar();
+        }
+      } finally {
+        isPedsChatBusy = false;
+        if (btn) btn.disabled = false;
+        inp?.focus();
+      }
+    }
+
+    // Sync Chat Bar Speed Slider & Voice Picker With Settings
+    function syncChatAudioControls() {
+      const spd = getPedsTtsSpeed();
+      const sl = document.getElementById('chatTtsSpeedSlider'); if (sl) sl.value = String(spd);
+      const lbl = document.getElementById('chatTtsSpeedValue'); if (lbl) lbl.textContent = `${spd}x`;
+      const quick = document.getElementById('chatVoiceQuickSelect');
+      if (quick && 'speechSynthesis' in window) {
+        const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^(en|hi|or|bn)/i.test(v.lang)).slice(0, 15);
+        const saved = getPreferredVoiceId();
+        quick.innerHTML = `<option value="AUTO_SMART">🎙️ Auto Voice</option>` +
+          voices.map(v => `<option value="${escapeHtml('VOICE::' + (v.voiceURI || v.name))}">${escapeHtml(v.name.replace(/Microsoft |Google |Online \(Natural\) /gi, '').trim())} (${escapeHtml(v.lang)})</option>`).join('');
+        quick.value = Array.from(quick.options).some(o => o.value === saved) ? saved : 'AUTO_SMART';
+      }
+    }
+
+    const _origSaveUserTtsSpeed = saveUserTtsSpeed;
+    saveUserTtsSpeed = function(val, announce = true) {
+      _origSaveUserTtsSpeed(val, announce);
+      const spd = getPedsTtsSpeed();
+      const sl = document.getElementById('chatTtsSpeedSlider'); if (sl) sl.value = String(spd);
+      const lbl = document.getElementById('chatTtsSpeedValue'); if (lbl) lbl.textContent = `${spd}x`;
+    };
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.peds-chat-item-menu')) closeAllPedsChatMenus();
+    });
+
+    // Register "AI Clinical Chat" inside the Universal Find Bar automatically
+    window.addEventListener('DOMContentLoaded', () => {
+      if (Array.isArray(PEDS_FIND_COMMANDS) && !PEDS_FIND_COMMANDS.some(c => c.id === 'open_chat')) {
+        PEDS_FIND_COMMANDS.unshift({ id: 'open_chat', icon: '💬', title: 'Pediatric Clinical AI Chat', keys: 'chat ai viva ddx ask question', run: () => togglePedsChatMode(true) });
+      }
+      syncChatAudioControls();
+    });
+
   // Orbit workspace layout with hidden vertical slider rail & mobile bottom number rail
     let lastCursorX = 0;
-
+       
 function initOrbitWorkspaceLayout() {
       setupDevelopmentalTableSteppers();
       setupSystemicExamSteppers();
