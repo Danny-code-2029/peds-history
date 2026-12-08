@@ -2459,10 +2459,9 @@
           </div>
         </div>
 
-        <!-- Refined Clinician Details Inputs -->
+<!-- Refined Clinician Details Inputs -->
         <div class="space-y-3">
           <div>
-<div>
             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Full Name</label>
             <input id="profName" type="text" placeholder="e.g., Dr. Aarav Sharma" class="w-full border rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all" />
           </div>
@@ -3026,15 +3025,20 @@ firebase.initializeApp(firebaseConfig);
       }
     })();
 
-    // 2. App Store / Google Play Reviewer Passcode Unlock (Guideline 2.1 Compliance)
+// 2. App Store / Google Play Reviewer Passcode Unlock (Disabled when passcode is empty)
     function unlockStoreReviewerAccess() {
+      const configured = (window.STORE_REVIEWER_PASSCODE || '').trim();
+      if (!configured) {
+        showStatusToast('🔒 Reviewer passcode access is disabled.');
+        return;
+      }
       const code = (document.getElementById('reviewerPasscodeInput')?.value || '').trim();
-      if (code === window.STORE_REVIEWER_PASSCODE) {
+      if (code === configured) {
         sessionStorage.setItem('peds_store_reviewer_unlocked', 'true');
         document.getElementById('privateAccessOverlay')?.classList.add('hidden');
         syncPopupBackgroundBlurState();
       } else {
-        alert('Invalid Reviewer Access Code.');
+        showStatusToast('⚠️ Invalid Reviewer Access Code.');
       }
     }
 
@@ -3051,7 +3055,15 @@ firebase.initializeApp(firebaseConfig);
           const emailKey = normalizeEmail(currentGoogleUser.email);
           try { await db.collection('medico_vault').doc(uid).delete(); } catch (e) {}
           try { await db.collection('active_sessions').doc(emailKey).delete(); } catch (e) {}
+          try {
+            const chatSnap = await db.collection('peds_user_cases').doc(uid).collection('clinical_chats').get();
+            const batch = db.batch();
+            chatSnap.forEach(doc => batch.delete(doc.ref));
+            if (!chatSnap.empty) await batch.commit();
+          } catch (e) {}
           localStorage.removeItem('peds_uid_vault_' + uid);
+          localStorage.removeItem(getCasesStorageKey());
+          localStorage.removeItem(getPedsChatsStorageKey());
           try {
             await currentGoogleUser.delete();
           } catch (reauthErr) {
@@ -3432,13 +3444,10 @@ let statusToastTimer = null;
       }, 2600);
     }
 
-    function isTrueAdminAccount(user = currentGoogleUser) {
-      return getUserEmailFromFirebase(user) === normalizeEmail(window.ADMIN_OWNER_EMAIL);
-    }
-    function isOwnerInUserPreviewMode() {
+function isOwnerInUserPreviewMode() {
       return sessionStorage.getItem('peds_owner_user_preview') === 'true';
     }
-function isTrueAdminAccount(user = currentGoogleUser) {
+    function isTrueAdminAccount(user = currentGoogleUser) {
       return Boolean(user && user.uid && user.uid === window.ADMIN_OWNER_UID);
     }
     function isCurrentUserAdmin(user = currentGoogleUser) {
@@ -3490,11 +3499,12 @@ function escapeHtml(str) {
       if (!norm || !norm.includes('@') || norm === window.BANNED_RESIDUE_EMAIL) return;
       const list = getSavedDeviceAccounts();
       const idx = list.findIndex(a => normalizeEmail(a.email) === norm);
+const isSignedInOwner = Boolean(isTrueAdminAccount() && norm === normalizeEmail(currentGoogleUser?.email));
       const entry = {
         email: norm,
         name: displayName || (idx >= 0 ? list[idx].name : '') || norm.split('@')[0],
         photo: photoURL || (idx >= 0 ? list[idx].photo : '') || DEFAULT_AVATAR_SVG,
-        isOwner: norm === normalizeEmail(window.ADMIN_OWNER_EMAIL),
+        isOwner: isSignedInOwner || (idx >= 0 ? Boolean(list[idx].isOwner) : false),
         lastSeen: new Date().toISOString()
       };
       if (idx >= 0) list[idx] = entry;
@@ -3577,8 +3587,11 @@ function escapeHtml(str) {
 
 auth.onAuthStateChanged(async (user) => {
       currentGoogleUser = user;
-      if (isTrueAdminAccount(user) && user?.email) {
+if (isTrueAdminAccount(user) && user?.email) {
         window.ADMIN_OWNER_EMAIL = normalizeEmail(user.email);
+      }
+      if (user?.email) {
+        rememberDeviceAccount(user.email, user.displayName, user.photoURL);
       }
       renderForensicWatermark();
       injectPrivacySettingsUI();
@@ -3773,9 +3786,9 @@ function injectPrivacySettingsUI() {
       if (countEl) countEl.textContent = `${cleanList.length + 1} Allowed`;
       if (!listEl) return;
 
-      let html = `
+let html = `
         <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-emerald-950/40 border border-emerald-700/50 text-[11px]">
-          <span class="font-semibold text-emerald-300 truncate">${window.ADMIN_OWNER_EMAIL}</span>
+          <span class="font-semibold text-emerald-300 truncate">${escapeHtml(window.ADMIN_OWNER_EMAIL)}</span>
           <span class="text-[10px] text-emerald-400 font-clinical-mono shrink-0 ml-2">Owner ★</span>
         </div>
       `;
@@ -3783,13 +3796,16 @@ function injectPrivacySettingsUI() {
       if (cleanList.length === 0) {
         html += `<div class="text-[11px] text-slate-400 text-center py-1.5">No additional Gmails added yet.</div>`;
       } else {
-        html += cleanList.map(email => `
+        html += cleanList.map(email => {
+          const safeEmail = escapeHtml(email);
+          return `
           <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px]">
-            <span class="font-medium text-slate-700 dark:text-slate-200 truncate">${email}</span>
-            <button type="button" onclick="removeAllowedGmail('${email}')" class="text-rose-500 hover:text-rose-400 font-bold px-1.5 ml-2 shrink-0" title="Remove Gmail">✕</button>
-          </div>
-        `).join('');
+            <span class="font-medium text-slate-700 dark:text-slate-200 truncate">${safeEmail}</span>
+            <button type="button" onclick="removeAllowedGmail('${safeEmail}')" class="text-rose-500 hover:text-rose-400 font-bold px-1.5 ml-2 shrink-0" title="Remove Gmail">✕</button>
+          </div>`;
+        }).join('');
       }
+    }
       listEl.innerHTML = html;
     }
 
@@ -4020,20 +4036,27 @@ function loadCaseById(caseId) {
        
     function deleteCaseById(caseId) { setStoredCases(getStoredCases().filter(c => c.id !== caseId)); renderStorageTable(); }
     function startBlankPatientCase() { localStorage.removeItem('peds_working_draft_v1'); window.location.hash = ''; window.location.reload(); }
-    function clearAllDrafts() { if (confirm('Clear saved cases?')) { localStorage.removeItem('peds_saved_cases_db_v1'); window.location.reload(); } }
+function clearAllDrafts() {
+      if (confirm('Clear all saved cases for this account?')) {
+        localStorage.removeItem(getCasesStorageKey());
+        window.location.reload();
+      }
+    }
     function resetForm() { if (confirm('Reset form?')) { startBlankPatientCase(); } }
 
-    function renderStorageTable() {
+function renderStorageTable() {
       const tbody = document.getElementById('storageTableBody');
       const cases = getStoredCases();
       if (cases.length === 0) { tbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-slate-400">No saved patient cases yet.</td></tr>`; return; }
-      tbody.innerHTML = cases.map(c => `
+      tbody.innerHTML = cases.map(c => {
+        const safeId = escapeHtml(c.id);
+        return `
         <tr class="hover:bg-blue-50 dark:hover:bg-slate-800">
-          <td class="py-2 px-3 font-bold"><a href="#" onclick="loadCaseById('${c.id}'); return false;" class="text-blue-600">${c.name}</a></td>
-          <td class="py-2 px-3">${c.chiefComplaints}</td>
-          <td class="py-2 px-3 text-right"><button onclick="deleteCaseById('${c.id}')" class="text-rose-600">Delete</button></td>
-        </tr>
-      `).join('');
+          <td class="py-2 px-3 font-bold"><a href="#" onclick="loadCaseById('${safeId}'); return false;" class="text-blue-600">${escapeHtml(c.name)}</a></td>
+          <td class="py-2 px-3">${escapeHtml(c.chiefComplaints)}</td>
+          <td class="py-2 px-3 text-right"><button onclick="deleteCaseById('${safeId}')" class="text-rose-600">Delete</button></td>
+        </tr>`;
+      }).join('');
     }
 
 function saveGoogleSheetUrl() {
@@ -4198,7 +4221,7 @@ function syncPopupBackgroundBlurState() {
       if (inp) inp.value = '';
       const box = document.getElementById('geminiHelpMessages');
       if (!box) return;
-      box.innerHTML += `<div class="flex justify-end"><div class="bg-blue-600 text-white rounded-2xl px-3 py-2 text-xs max-w-[85%]">${q}</div></div>`;
+      box.innerHTML += `<div class="flex justify-end"><div class="bg-blue-600 text-white rounded-2xl px-3 py-2 text-xs max-w-[85%]">${escapeHtml(q)}</div></div>`;
       const t = q.toLowerCase();
       let ans = '• Fill mandatory (*) fields in Sections 1–2, step through sections with ←/→ or the right rail, and click <strong>Generate</strong> on the last card.';
       if (/module|fever|cough|dehyd/.test(t)) ans = '• Type <em>fever</em>, <em>cough</em>, <em>diarrhea/vomiting</em>, or <em>adolescent</em> inside <strong>Chief Complaints</strong> to auto-reveal focused symptom cards.';
@@ -4240,9 +4263,9 @@ function syncPopupBackgroundBlurState() {
       const cmds = PEDS_FIND_COMMANDS.filter(c => !q || c.title.toLowerCase().includes(q) || c.keys.includes(q));
       const matches = q ? getStoredCases().filter(c => c.name.toLowerCase().includes(q) || c.chiefComplaints.toLowerCase().includes(q)) : [];
       let html = cmds.slice(0, 6).map(c => `<div onclick="runPedsFindCmd('${c.id}')" class="px-4 py-2 hover:bg-blue-50 dark:hover:bg-slate-700 cursor-pointer flex items-center gap-2 font-bold text-xs"><span>${c.icon}</span><span>${c.title}</span></div>`).join('');
-      if (matches.length) {
+ if (matches.length) {
         html += `<div class="px-3 py-1 text-[10px] font-bold uppercase text-slate-400 border-t">Saved Patient Cases</div>` +
-          matches.map(c => `<div onclick="loadCaseById('${c.id}')" class="px-4 py-2 hover:bg-blue-50 dark:hover:bg-slate-700 cursor-pointer font-bold text-xs">${c.name} — <span class="font-normal text-slate-500">${c.chiefComplaints}</span></div>`).join('');
+          matches.map(c => `<div onclick="loadCaseById('${escapeHtml(c.id)}')" class="px-4 py-2 hover:bg-blue-50 dark:hover:bg-slate-700 cursor-pointer font-bold text-xs">${escapeHtml(c.name)} — <span class="font-normal text-slate-500">${escapeHtml(c.chiefComplaints)}</span></div>`).join('');
       }
       dropdown.innerHTML = html || `<div class="px-4 py-3 text-xs text-slate-400">No match found.</div>`;
       dropdown.classList.toggle('hidden', !q);
@@ -4263,7 +4286,7 @@ function syncPopupBackgroundBlurState() {
       const container = document.getElementById('timelineContainer');
       const bars = document.getElementById('timelineBars');
       if (!raw) { container.classList.add('hidden'); return; }
-      bars.innerHTML = raw.split(/[;,]+/).map(s => `<div class="text-xs">📍 ${s.trim()}</div>`).join('');
+      bars.innerHTML = raw.split(/[;,]+/).map(s => `<div class="text-xs">📍 ${escapeHtml(s.trim())}</div>`).join('');
       container.classList.remove('hidden');
     }
 
@@ -4341,7 +4364,7 @@ function syncPopupBackgroundBlurState() {
       const row = document.createElement('div');
       row.className = 'live-food-row bg-white p-2.5 rounded-xl border border-amber-300 grid grid-cols-1 sm:grid-cols-12 gap-2 items-end';
       row.innerHTML = `
-        <div class="sm:col-span-3"><input type="text" value="${searchStr}" oninput="filterSingleFoodRow(this)" placeholder="Filter food..." class="food-row-search w-full border rounded-lg p-1.5 text-xs bg-slate-50" /></div>
+        <div class="sm:col-span-3"><input type="text" value="${escapeHtml(searchStr)}" oninput="filterSingleFoodRow(this)" placeholder="Filter food..." class="food-row-search w-full border rounded-lg p-1.5 text-xs bg-slate-50" /></div>
         <div class="sm:col-span-4"><select onchange="populateSingleRowQty(this.closest('.live-food-row'), true)" class="food-row-select w-full border rounded-lg p-1.5 text-xs bg-white"></select></div>
         <div class="sm:col-span-3"><select onchange="recalcAllLiveFoodRows(true)" class="food-row-qty w-full border rounded-lg p-1.5 text-xs bg-white font-semibold"></select></div>
         <div class="sm:col-span-2 flex items-center justify-between"><span class="food-row-badge text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-1 rounded">0 kcal</span><button type="button" onclick="this.closest('.live-food-row').remove(); recalcAllLiveFoodRows(true);" class="text-rose-600">✕</button></div>
